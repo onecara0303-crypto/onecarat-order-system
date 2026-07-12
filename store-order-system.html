@@ -175,8 +175,10 @@
       masterItems = res2 && res2.value ? JSON.parse(res2.value) : [];
     }catch(e){ masterItems = []; }
 
-    if(masterStores.length === 0){
-      masterStores = ['本部', '高屋店'];
+    const oldDefault = JSON.stringify(['本部', '高屋店']);
+    const newDefault = ['高屋店','岡南店','飾磨店','花田店','高松店','屋島店','丸亀店','高知店','浜店','本社'];
+    if(masterStores.length === 0 || JSON.stringify(masterStores) === oldDefault){
+      masterStores = newDefault;
       await saveMasterStores();
     }
   }
