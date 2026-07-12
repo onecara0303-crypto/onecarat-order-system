@@ -396,6 +396,9 @@
     const orderedBadge = (o.status === 'approved')
       ? `<span class="badge ${o.ordered ? 'approved' : 'pending'}">${o.ordered ? '発注済み' : '未発注'}</span>`
       : '';
+    const arrivedBadge = (o.status === 'approved' && o.ordered)
+      ? `<span class="badge ${o.arrived ? 'approved' : 'pending'}">${o.arrived ? '到着済み' : '未到着'}</span>`
+      : '';
     let footer = '';
     if(opts.hq && o.status === 'pending'){
       footer = `
@@ -411,9 +414,10 @@
     } else if(o.status === 'approved'){
       footer = `
         <div class="slip-footer">
-          <span class="approve-note">承認日時: ${esc(o.decidedAt||'')}${o.comment ? ' ／ コメント: ' + esc(o.comment) : ''}${o.ordered ? ' ／ 発注日時: ' + esc(o.orderedAt||'') : ''}</span>
+          <span class="approve-note">承認日時: ${esc(o.decidedAt||'')}${o.comment ? ' ／ コメント: ' + esc(o.comment) : ''}${o.ordered ? ' ／ 発注日時: ' + esc(o.orderedAt||'') : ''}${o.arrived ? ' ／ 到着日時: ' + esc(o.arrivedAt||'') : ''}</span>
           ${opts.hq && !o.ordered ? `<button class="btn btn-primary btn-sm" data-action="mark-ordered" data-id="${o.id}">発注する</button>` : ''}
           ${opts.hq && o.ordered ? `<button class="btn btn-outline btn-sm" data-action="mark-unordered" data-id="${o.id}">未発注に戻す</button>` : ''}
+          ${!opts.hq && o.ordered && !o.arrived ? `<button class="btn btn-primary btn-sm" data-action="mark-arrived" data-id="${o.id}">到着</button>` : ''}
         </div>`;
     } else if(o.status === 'rejected' && o.decidedBy){
       footer = `<div class="slip-footer"><span class="approve-note">却下日時: ${esc(o.decidedAt||'')}${o.comment ? ' ／ コメント: ' + esc(o.comment) : ''}</span></div>`;
@@ -423,7 +427,7 @@
         <div class="slip-head">
           <span class="slip-no">No. ${esc(o.orderNo)}</span>
           <span class="slip-store">${esc(o.store)}</span>
-          ${badge}${orderedBadge}
+          ${badge}${orderedBadge}${arrivedBadge}
         </div>
         <div class="slip-perf"></div>
         <div class="slip-body">
@@ -442,6 +446,8 @@
   function renderStoreView(){
     const myOrders = orders.filter(o => o.store === storeName)
       .sort((a,b)=> new Date(b.createdAtRaw) - new Date(a.createdAtRaw));
+    const activeOrders = myOrders.filter(o => !o.arrived);
+    const arrivedOrders = myOrders.filter(o => o.arrived);
 
     const storeOptions = masterStores
       .map(s=>`<option value="${esc(s)}" ${s===storeName?'selected':''}>${esc(s)}</option>`).join('');
@@ -518,8 +524,15 @@
         ? `<div class="empty"><strong>店舗を選択してください</strong>選択すると、この店舗の発注履歴が表示されます</div>`
         : myOrders.length === 0
           ? `<div class="empty"><strong>まだ発注はありません</strong>上のフォームから最初の発注を登録してください</div>`
-          : myOrders.map(o => renderSlip(o)).join('')
+          : activeOrders.length === 0
+            ? `<div class="empty"><strong>該当する発注はありません</strong></div>`
+            : activeOrders.map(o => renderSlip(o)).join('')
       }
+
+      ${storeName && arrivedOrders.length > 0 ? `
+        <div class="section-label">到着済み</div>
+        ${arrivedOrders.map(o => renderSlip(o)).join('')}
+      ` : ''}
     `;
 
     const storeSel = document.getElementById('storeNameSelect');
@@ -563,7 +576,7 @@
           status: 'pending',
           createdAt: now.toLocaleString('ja-JP'),
           createdAtRaw: now.toISOString(),
-          comment: '', decidedBy: '', decidedAt: '', ordered: false, orderedAt: ''
+          comment: '', decidedBy: '', decidedAt: '', ordered: false, orderedAt: '', arrived: false, arrivedAt: ''
         };
         orders.push(order);
         await saveOrders();
@@ -571,6 +584,19 @@
         renderStoreView();
       });
     }
+
+    root.querySelectorAll('[data-action="mark-arrived"]').forEach(btn=>{
+      btn.addEventListener('click', async ()=>{
+        const id = btn.getAttribute('data-id');
+        const order = orders.find(o=>o.id===id);
+        if(!order) return;
+        order.arrived = true;
+        order.arrivedAt = new Date().toLocaleString('ja-JP');
+        await saveOrders();
+        showToast('到着済みにしました');
+        renderStoreView();
+      });
+    });
   }
 
   function renderHQView(){
