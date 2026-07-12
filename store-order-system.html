@@ -198,7 +198,7 @@
       masterItems = res2 && res2.value ? JSON.parse(res2.value) : [];
     }catch(e){ masterItems = []; }
 
-    const STORE_SEED_VERSION = 'v2';
+    const STORE_SEED_VERSION = 'v3';
     let seedVersion = '';
     try{
       const vRes = await window.storage.get('master-stores-version', true);
@@ -206,7 +206,7 @@
     }catch(e){ seedVersion = ''; }
 
     if(seedVersion !== STORE_SEED_VERSION){
-      masterStores = ['高屋店','岡南店','飾磨店','花田店','高松店','屋島店','丸亀店','高知店','浜店','本社'];
+      masterStores = ['高屋店','岡南店','飾磨店','花田店','高松店','屋島店','丸亀店','高知店','浜店'];
       await saveMasterStores();
       try{ await window.storage.set('master-stores-version', STORE_SEED_VERSION, true); }catch(e){}
     }
@@ -393,7 +393,7 @@
     const myOrders = orders.filter(o => o.store === storeName)
       .sort((a,b)=> new Date(b.createdAtRaw) - new Date(a.createdAtRaw));
 
-    const storeOptions = masterStores.slice().sort((a,b)=>a.localeCompare(b,'ja'))
+    const storeOptions = masterStores
       .map(s=>`<option value="${esc(s)}" ${s===storeName?'selected':''}>${esc(s)}</option>`).join('');
     const itemOptions = CATEGORY_LIST.filter(cat => masterItems.some(it => (it.category||'その他') === cat)).map(cat => {
       const opts = masterItems.filter(it => (it.category||'その他') === cat)
@@ -830,7 +830,7 @@
         <ul class="master-list" id="storeMasterList">
           ${masterStores.length === 0
             ? '<li style="color:var(--color-text-muted);">まだ店舗が登録されていません</li>'
-            : masterStores.slice().sort((a,b)=>a.localeCompare(b,'ja')).map(s=>`<li><span>${esc(s)}</span><button class="btn btn-sm btn-danger-ghost" data-remove-store="${esc(s)}">削除</button></li>`).join('')
+            : masterStores.map(s=>`<li><span>${esc(s)}</span><button class="btn btn-sm btn-danger-ghost" data-remove-store="${esc(s)}">削除</button></li>`).join('')
           }
         </ul>
         <div class="add-row">
