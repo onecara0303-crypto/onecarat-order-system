@@ -149,6 +149,12 @@
   let masterSubView = 'lists';
   const MASTER_PASSWORD = '1234';
   const CATEGORY_LIST = ['本社発注','高屋発注(月曜日)','高屋発注(第一・第三水曜日)','高屋発注(いつでも)','三浦発注(直LINE)','缶詰(ケース発注可)','缶詰(ケース発注不可)','その他'];
+  const HQ_GROUPS = {
+    takaya: {label:'高屋', categories:['高屋発注(月曜日)','高屋発注(第一・第三水曜日)','高屋発注(いつでも)','缶詰(ケース発注可)','缶詰(ケース発注不可)']},
+    honsha: {label:'本社', categories:['本社発注']},
+    miura: {label:'三浦', categories:['三浦発注(直LINE)']}
+  };
+  let hqGroupView = 'takaya';
 
   function showToast(msg){
     toastEl.textContent = msg;
@@ -523,24 +529,31 @@
   }
 
   function renderHQView(){
-    const stores = [...new Set(orders.map(o=>o.store))].sort();
-    const categories = [...new Set(orders.map(o=>o.category).filter(Boolean))];
-    let list = orders.slice().sort((a,b)=> new Date(b.createdAtRaw) - new Date(a.createdAtRaw));
+    const group = HQ_GROUPS[hqGroupView] || HQ_GROUPS.takaya;
+    const groupOrders = orders.filter(o => group.categories.includes(o.category));
+
+    const stores = [...new Set(groupOrders.map(o=>o.store))].sort((a,b)=>a.localeCompare(b,'ja'));
+    const categories = group.categories.filter(c => groupOrders.some(o=>o.category===c));
+    let list = groupOrders.slice().sort((a,b)=> new Date(b.createdAtRaw) - new Date(a.createdAtRaw));
     if(hqStoreFilter) list = list.filter(o => o.store === hqStoreFilter);
     if(hqStatusFilter) list = list.filter(o => o.status === hqStatusFilter);
     if(hqCategoryFilter) list = list.filter(o => o.category === hqCategoryFilter);
     if(hqOrderedFilter === 'unordered') list = list.filter(o => o.status === 'approved' && !o.ordered);
     if(hqOrderedFilter === 'ordered') list = list.filter(o => o.status === 'approved' && o.ordered);
 
-    const pendingCount = orders.filter(o=>o.status==='pending').length;
-    const unorderedCount = orders.filter(o=>o.status==='approved' && !o.ordered).length;
+    const pendingCount = groupOrders.filter(o=>o.status==='pending').length;
+    const unorderedCount = groupOrders.filter(o=>o.status==='approved' && !o.ordered).length;
 
     root.innerHTML = `
+      <div class="role-toggle" id="hqGroupToggle" style="margin-bottom:14px;">
+        ${Object.entries(HQ_GROUPS).map(([key,g])=>`<button data-group="${key}" class="${hqGroupView===key?'active':''}">${esc(g.label)}</button>`).join('')}
+      </div>
+
       <div class="card" style="display:flex;gap:24px;flex-wrap:wrap;">
         <div><div style="font-size:12px;color:var(--color-text-muted);">承認待ち</div><div style="font-size:22px;font-weight:800;color:var(--color-accent-pending);">${pendingCount}件</div></div>
         <div><div style="font-size:12px;color:var(--color-text-muted);">承認済み・未発注</div><div style="font-size:22px;font-weight:800;color:var(--color-accent-rejected);">${unorderedCount}件</div></div>
         <div><div style="font-size:12px;color:var(--color-text-muted);">登録店舗数</div><div style="font-size:22px;font-weight:800;color:var(--color-primary-dark);">${stores.length}店舗</div></div>
-        <div><div style="font-size:12px;color:var(--color-text-muted);">総発注件数</div><div style="font-size:22px;font-weight:800;color:var(--color-primary-dark);">${orders.length}件</div></div>
+        <div><div style="font-size:12px;color:var(--color-text-muted);">総発注件数</div><div style="font-size:22px;font-weight:800;color:var(--color-primary-dark);">${groupOrders.length}件</div></div>
       </div>
 
       <div class="filters">
@@ -571,6 +584,13 @@
       }
     `;
 
+    document.getElementById('hqGroupToggle').addEventListener('click', (e)=>{
+      const btn = e.target.closest('button[data-group]');
+      if(!btn) return;
+      hqGroupView = btn.getAttribute('data-group');
+      hqStoreFilter = ''; hqStatusFilter = ''; hqCategoryFilter = ''; hqOrderedFilter = '';
+      renderHQView();
+    });
     document.getElementById('storeFilter').addEventListener('change', e=>{ hqStoreFilter = e.target.value; renderHQView(); });
     document.getElementById('categoryFilter').addEventListener('change', e=>{ hqCategoryFilter = e.target.value; renderHQView(); });
     document.getElementById('statusFilter').addEventListener('change', e=>{ hqStatusFilter = e.target.value; renderHQView(); });
