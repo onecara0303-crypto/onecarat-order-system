@@ -124,7 +124,6 @@
     <div class="role-toggle" id="roleToggle">
       <button data-role="store" class="active">店舗</button>
       <button data-role="hq">本部</button>
-      <button data-role="report">レポート</button>
       <button data-role="master">マスタ管理</button>
     </div>
   </div>
@@ -147,6 +146,7 @@
   let hqCategoryFilter = '';
   let hqOrderedFilter = '';
   let masterUnlocked = false;
+  let masterSubView = 'lists';
   const MASTER_PASSWORD = '1234';
   const CATEGORY_LIST = ['本社発注(LINE)','高屋発注(FAX)','ラブリーペット(FAX)','三浦発注(直LINE)','缶詰(ケース発注可)','缶詰(ケース発注不可)','その他'];
 
@@ -629,7 +629,8 @@
     setTimeout(()=>URL.revokeObjectURL(url), 1000);
   }
 
-  function renderReportView(){
+  function renderReportView(container){
+    container = container || root;
     const storeStats = {};
     masterStores.forEach(s => { storeStats[s] = {total:0, pending:0, approved:0, rejected:0, ordered:0}; });
     orders.forEach(o => {
@@ -651,7 +652,7 @@
     const categoryEntries = Object.entries(categoryStats).sort((a,b)=> b[1]-a[1]);
     const maxCat = Math.max(1, ...categoryEntries.map(([,v])=>v));
 
-    root.innerHTML = `
+    container.innerHTML = `
       <div class="card" style="display:flex;gap:24px;flex-wrap:wrap;align-items:center;justify-content:space-between;">
         <div style="display:flex;gap:24px;flex-wrap:wrap;">
           <div><div style="font-size:12px;color:var(--color-text-muted);">総発注件数</div><div style="font-size:22px;font-weight:800;color:var(--color-primary-dark);">${orders.length}件</div></div>
@@ -753,9 +754,34 @@
 
   function renderMasterView(){
     root.innerHTML = `
-      <div style="text-align:right;margin-bottom:10px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
+        <div class="role-toggle" id="masterSubToggle">
+          <button data-sub="lists" class="${masterSubView==='lists'?'active':''}">店舗・品目マスタ</button>
+          <button data-sub="report" class="${masterSubView==='report'?'active':''}">レポート</button>
+        </div>
         <button class="btn btn-outline btn-sm" id="lockBtn">🔒 ロックする</button>
       </div>
+      <div id="masterSubRoot"></div>
+    `;
+
+    document.getElementById('lockBtn').addEventListener('click', ()=>{
+      masterUnlocked = false;
+      renderMasterGate();
+    });
+    document.getElementById('masterSubToggle').addEventListener('click', (e)=>{
+      const btn = e.target.closest('button[data-sub]');
+      if(!btn) return;
+      masterSubView = btn.getAttribute('data-sub');
+      renderMasterView();
+    });
+
+    const subRoot = document.getElementById('masterSubRoot');
+    if(masterSubView === 'report') renderReportView(subRoot);
+    else renderMasterLists(subRoot);
+  }
+
+  function renderMasterLists(container){
+    container.innerHTML = `
       <div class="card">
         <h2>店舗リスト管理</h2>
         <ul class="master-list" id="storeMasterList">
@@ -793,11 +819,6 @@
       </div>
     `;
 
-    document.getElementById('lockBtn').addEventListener('click', ()=>{
-      masterUnlocked = false;
-      renderMasterGate();
-    });
-
     document.getElementById('addStoreBtn').addEventListener('click', async ()=>{
       const input = document.getElementById('newStoreInput');
       const val = input.value.trim();
@@ -824,7 +845,7 @@
       renderMasterView();
     });
 
-    root.querySelectorAll('[data-remove-store]').forEach(btn=>{
+    container.querySelectorAll('[data-remove-store]').forEach(btn=>{
       btn.addEventListener('click', async ()=>{
         const idx = parseInt(btn.getAttribute('data-remove-store'), 10);
         masterStores.splice(idx,1);
@@ -833,7 +854,7 @@
         renderMasterView();
       });
     });
-    root.querySelectorAll('[data-remove-item]').forEach(btn=>{
+    container.querySelectorAll('[data-remove-item]').forEach(btn=>{
       btn.addEventListener('click', async ()=>{
         const idx = parseInt(btn.getAttribute('data-remove-item'), 10);
         masterItems.splice(idx,1);
@@ -851,7 +872,6 @@
     }
     if(role === 'store') renderStoreView();
     else if(role === 'hq') renderHQView();
-    else if(role === 'report') renderReportView();
     else if(masterUnlocked) renderMasterView();
     else renderMasterGate();
   }
