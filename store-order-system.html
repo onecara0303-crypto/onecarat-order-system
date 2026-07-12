@@ -132,6 +132,7 @@
   let storeName = '';
   let hqStoreFilter = '';
   let hqStatusFilter = '';
+  let hqCategoryFilter = '';
   let masterUnlocked = false;
   const MASTER_PASSWORD = '1234';
   const CATEGORY_LIST = ['本社発注(LINE)','高屋発注(FAX)','ラブリーペット(FAX)','三浦発注(直LINE)','缶詰(ケース発注可)','缶詰(ケース発注不可)','その他'];
@@ -349,6 +350,7 @@
         <div class="slip-body">
           <div class="slip-item">${esc(o.item)} ／ ${esc(o.qty)} ${esc(o.unit||'')}</div>
           <div class="slip-meta">
+            ${o.category ? `<span>発注先: ${esc(o.category)}</span>` : ''}
             <span>希望納品日: ${esc(o.dueDate || '指定なし')}</span>
             <span>申請日: ${esc(o.createdAt)}</span>
             <span>申請者: ${esc(o.requester || '未記入')}</span>
@@ -364,12 +366,7 @@
       .sort((a,b)=> new Date(b.createdAtRaw) - new Date(a.createdAtRaw));
 
     const storeOptions = masterStores.map(s=>`<option value="${esc(s)}" ${s===storeName?'selected':''}>${esc(s)}</option>`).join('');
-    const itemCategories = [...new Set(masterItems.map(it=>it.category || 'その他'))];
-    const itemOptions = itemCategories.map(cat => {
-      const opts = masterItems.filter(it => (it.category || 'その他') === cat)
-        .map(it=>`<option value="${esc(it.name)}" data-unit="${esc(it.unit||'')}">${esc(it.name)}</option>`).join('');
-      return `<optgroup label="${esc(cat)}">${opts}</optgroup>`;
-    }).join('');
+    const itemOptions = masterItems.map(it=>`<option value="${esc(it.name)}" data-unit="${esc(it.unit||'')}" data-category="${esc(it.category||'')}">${esc(it.name)}</option>`).join('');
 
     root.innerHTML = `
       <div class="card">
@@ -467,7 +464,10 @@
       form.addEventListener('submit', async (e)=>{
         e.preventDefault();
         if(!storeName){ showToast('先に店舗を選択してください'); return; }
-        const item = document.getElementById('itemSelect').value;
+        const itemSelectEl = document.getElementById('itemSelect');
+        const item = itemSelectEl.value;
+        const selectedOpt = itemSelectEl.selectedOptions[0];
+        const category = selectedOpt ? (selectedOpt.getAttribute('data-category') || '') : '';
         const qty = document.getElementById('qtyInput').value;
         const unit = document.getElementById('unitInput').value.trim();
         const due = document.getElementById('dueInput').value;
@@ -480,7 +480,7 @@
           id: 'o_' + Date.now() + '_' + Math.random().toString(36).slice(2,7),
           orderNo: genOrderNo(),
           store: storeName,
-          item, qty, unit, dueDate: due, requester, note,
+          item, category, qty, unit, dueDate: due, requester, note,
           status: 'pending',
           createdAt: now.toLocaleString('ja-JP'),
           createdAtRaw: now.toISOString(),
@@ -496,9 +496,11 @@
 
   function renderHQView(){
     const stores = [...new Set(orders.map(o=>o.store))].sort();
+    const categories = [...new Set(orders.map(o=>o.category).filter(Boolean))];
     let list = orders.slice().sort((a,b)=> new Date(b.createdAtRaw) - new Date(a.createdAtRaw));
     if(hqStoreFilter) list = list.filter(o => o.store === hqStoreFilter);
     if(hqStatusFilter) list = list.filter(o => o.status === hqStatusFilter);
+    if(hqCategoryFilter) list = list.filter(o => o.category === hqCategoryFilter);
 
     const pendingCount = orders.filter(o=>o.status==='pending').length;
 
@@ -513,6 +515,10 @@
         <select id="storeFilter">
           <option value="">すべての店舗</option>
           ${stores.map(s=>`<option value="${esc(s)}" ${s===hqStoreFilter?'selected':''}>${esc(s)}</option>`).join('')}
+        </select>
+        <select id="categoryFilter">
+          <option value="">すべての発注先</option>
+          ${categories.map(c=>`<option value="${esc(c)}" ${c===hqCategoryFilter?'selected':''}>${esc(c)}</option>`).join('')}
         </select>
         <select id="statusFilter">
           <option value="">すべてのステータス</option>
@@ -529,6 +535,7 @@
     `;
 
     document.getElementById('storeFilter').addEventListener('change', e=>{ hqStoreFilter = e.target.value; renderHQView(); });
+    document.getElementById('categoryFilter').addEventListener('change', e=>{ hqCategoryFilter = e.target.value; renderHQView(); });
     document.getElementById('statusFilter').addEventListener('change', e=>{ hqStatusFilter = e.target.value; renderHQView(); });
 
     root.querySelectorAll('[data-action]').forEach(btn=>{
