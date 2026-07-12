@@ -386,8 +386,14 @@
     const myOrders = orders.filter(o => o.store === storeName)
       .sort((a,b)=> new Date(b.createdAtRaw) - new Date(a.createdAtRaw));
 
-    const storeOptions = masterStores.map(s=>`<option value="${esc(s)}" ${s===storeName?'selected':''}>${esc(s)}</option>`).join('');
-    const itemOptions = masterItems.map(it=>`<option value="${esc(it.name)}" data-unit="${esc(it.unit||'')}" data-category="${esc(it.category||'')}">${esc(it.name)}</option>`).join('');
+    const storeOptions = masterStores.slice().sort((a,b)=>a.localeCompare(b,'ja'))
+      .map(s=>`<option value="${esc(s)}" ${s===storeName?'selected':''}>${esc(s)}</option>`).join('');
+    const itemOptions = CATEGORY_LIST.filter(cat => masterItems.some(it => (it.category||'その他') === cat)).map(cat => {
+      const opts = masterItems.filter(it => (it.category||'その他') === cat)
+        .slice().sort((a,b)=>a.name.localeCompare(b.name,'ja'))
+        .map(it=>`<option value="${esc(it.name)}" data-unit="${esc(it.unit||'')}" data-category="${esc(it.category||'')}">${esc(it.name)}</option>`).join('');
+      return `<optgroup label="${esc(cat)}">${opts}</optgroup>`;
+    }).join('');
 
     root.innerHTML = `
       <div class="card">
@@ -786,7 +792,7 @@
         <ul class="master-list" id="storeMasterList">
           ${masterStores.length === 0
             ? '<li style="color:var(--color-text-muted);">まだ店舗が登録されていません</li>'
-            : masterStores.map((s,i)=>`<li><span>${esc(s)}</span><button class="btn btn-sm btn-danger-ghost" data-remove-store="${i}">削除</button></li>`).join('')
+            : masterStores.slice().sort((a,b)=>a.localeCompare(b,'ja')).map(s=>`<li><span>${esc(s)}</span><button class="btn btn-sm btn-danger-ghost" data-remove-store="${esc(s)}">削除</button></li>`).join('')
           }
         </ul>
         <div class="add-row">
@@ -802,8 +808,9 @@
             ? '<li style="color:var(--color-text-muted);">まだ品目が登録されていません</li>'
             : CATEGORY_LIST.filter(cat => masterItems.some(it => (it.category||'その他') === cat)).map(cat => `
                 <li style="border-bottom:none;padding-top:16px;padding-bottom:2px;"><strong style="font-size:12px;color:var(--color-text-muted);">${esc(cat)}</strong></li>
-                ${masterItems.map((it,i)=>({it,i})).filter(x => (x.it.category||'その他') === cat)
-                  .map(({it,i})=>`<li><span>${esc(it.name)}${it.unit?`<span class="item-unit">（${esc(it.unit)}）</span>`:''}</span><button class="btn btn-sm btn-danger-ghost" data-remove-item="${i}">削除</button></li>`).join('')}
+                ${masterItems.filter(it => (it.category||'その他') === cat)
+                  .slice().sort((a,b)=>a.name.localeCompare(b.name,'ja'))
+                  .map(it=>`<li><span>${esc(it.name)}${it.unit?`<span class="item-unit">（${esc(it.unit)}）</span>`:''}</span><button class="btn btn-sm btn-danger-ghost" data-remove-item="${esc(it.name)}">削除</button></li>`).join('')}
               `).join('')
           }
         </ul>
@@ -846,8 +853,8 @@
 
     container.querySelectorAll('[data-remove-store]').forEach(btn=>{
       btn.addEventListener('click', async ()=>{
-        const idx = parseInt(btn.getAttribute('data-remove-store'), 10);
-        masterStores.splice(idx,1);
+        const name = btn.getAttribute('data-remove-store');
+        masterStores = masterStores.filter(s => s !== name);
         await saveMasterStores();
         showToast('店舗を削除しました');
         renderMasterView();
@@ -855,8 +862,8 @@
     });
     container.querySelectorAll('[data-remove-item]').forEach(btn=>{
       btn.addEventListener('click', async ()=>{
-        const idx = parseInt(btn.getAttribute('data-remove-item'), 10);
-        masterItems.splice(idx,1);
+        const name = btn.getAttribute('data-remove-item');
+        masterItems = masterItems.filter(it => it.name !== name);
         await saveMasterItems();
         showToast('品目を削除しました');
         renderMasterView();
