@@ -1,0 +1,520 @@
+<style>
+  :root{
+    --color-bg:#EEF1F5;
+    --color-surface:#FFFFFF;
+    --color-primary:#1F3A5F;
+    --color-primary-dark:#15283F;
+    --color-primary-soft:#E7ECF3;
+    --color-accent-pending:#B9790A;
+    --color-accent-pending-bg:#FBF1DE;
+    --color-accent-approved:#2E7D51;
+    --color-accent-approved-bg:#E7F4EC;
+    --color-accent-rejected:#B14B3E;
+    --color-accent-rejected-bg:#F8EAE7;
+    --color-text:#1C2530;
+    --color-text-muted:#68758A;
+    --color-border:#D7DEE7;
+    --font-body:"Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans JP",-apple-system,sans-serif;
+    --font-mono:"SF Mono","Consolas","Menlo",monospace;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:var(--font-body);color:var(--color-text);background:var(--color-bg);}
+  .app{max-width:960px;margin:0 auto;padding:28px 20px 60px;}
+
+  .app-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:14px;}
+  .app-title{display:flex;flex-direction:column;gap:2px;}
+  .app-title .eyebrow{font-family:var(--font-mono);font-size:11px;letter-spacing:.12em;color:var(--color-text-muted);text-transform:uppercase;}
+  .app-title h1{font-size:20px;margin:0;font-weight:700;color:var(--color-primary-dark);}
+
+  .role-toggle{display:inline-flex;background:var(--color-primary-soft);border-radius:10px;padding:3px;border:1px solid var(--color-border);}
+  .role-toggle button{border:none;background:transparent;padding:8px 14px;border-radius:8px;font-size:13px;font-weight:600;color:var(--color-text-muted);cursor:pointer;font-family:inherit;transition:background .15s,color .15s;white-space:nowrap;}
+  .role-toggle button.active{background:var(--color-primary);color:#fff;}
+  .role-toggle button:focus-visible{outline:2px solid var(--color-primary);outline-offset:2px;}
+
+  .slip{background:var(--color-surface);border:1px solid var(--color-border);border-radius:4px;position:relative;margin-bottom:16px;box-shadow:0 1px 2px rgba(20,30,45,.04);}
+  .slip-perf{position:absolute;left:0;right:0;top:64px;height:0;border-top:1px dashed var(--color-border);}
+  .slip-perf::before,.slip-perf::after{content:"";position:absolute;top:-7px;width:14px;height:14px;border-radius:50%;background:var(--color-bg);border:1px solid var(--color-border);}
+  .slip-perf::before{left:-7px;}
+  .slip-perf::after{right:-7px;}
+
+  .slip-head{padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;}
+  .slip-no{font-family:var(--font-mono);font-size:12px;color:var(--color-text-muted);letter-spacing:.03em;}
+  .slip-store{font-weight:700;font-size:14px;color:var(--color-primary-dark);}
+  .slip-body{padding:22px 20px 16px;}
+  .slip-item{font-size:16px;font-weight:700;margin-bottom:4px;}
+  .slip-meta{font-size:13px;color:var(--color-text-muted);display:flex;gap:16px;flex-wrap:wrap;margin-bottom:8px;}
+  .slip-note{font-size:13px;color:var(--color-text);background:var(--color-bg);border-radius:6px;padding:8px 10px;margin-top:6px;}
+  .slip-footer{padding:12px 20px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+
+  .badge{font-size:12px;font-weight:700;padding:4px 10px;border-radius:20px;display:inline-flex;align-items:center;gap:5px;}
+  .badge.pending{background:var(--color-accent-pending-bg);color:var(--color-accent-pending);}
+  .badge.approved{background:var(--color-accent-approved-bg);color:var(--color-accent-approved);}
+  .badge.rejected{background:var(--color-accent-rejected-bg);color:var(--color-accent-rejected);}
+  .badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;}
+
+  .approve-note{font-size:12px;color:var(--color-text-muted);margin-top:4px;}
+
+  .card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:10px;padding:20px;margin-bottom:24px;}
+  .card h2{font-size:14px;margin:0 0 14px;color:var(--color-primary-dark);font-weight:700;}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .form-grid .full{grid-column:1/-1;}
+  label{display:block;font-size:12px;color:var(--color-text-muted);margin-bottom:4px;font-weight:600;}
+  input,select,textarea{width:100%;font-family:inherit;font-size:14px;padding:9px 10px;border:1px solid var(--color-border);border-radius:6px;background:#fff;color:var(--color-text);}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--color-primary);outline-offset:1px;border-color:var(--color-primary);}
+  textarea{resize:vertical;min-height:44px;}
+
+  .btn{font-family:inherit;font-size:13px;font-weight:700;padding:9px 18px;border-radius:7px;border:none;cursor:pointer;}
+  .btn-primary{background:var(--color-primary);color:#fff;}
+  .btn-primary:hover{background:var(--color-primary-dark);}
+  .btn-outline{background:transparent;border:1px solid var(--color-border);color:var(--color-text);}
+  .btn-approve{background:var(--color-accent-approved);color:#fff;}
+  .btn-reject{background:transparent;color:var(--color-accent-rejected);border:1px solid var(--color-accent-rejected);}
+  .btn-approve:disabled,.btn-reject:disabled{opacity:.4;cursor:not-allowed;}
+  .btn-sm{padding:6px 12px;font-size:12px;}
+  .btn-danger-ghost{background:transparent;border:1px solid var(--color-border);color:var(--color-accent-rejected);}
+  .btn:focus-visible{outline:2px solid var(--color-primary);outline-offset:2px;}
+
+  .filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;}
+  .filters select{width:auto;min-width:140px;}
+
+  .empty{text-align:center;padding:40px 20px;color:var(--color-text-muted);font-size:14px;}
+  .empty strong{display:block;color:var(--color-text);font-size:15px;margin-bottom:4px;}
+
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--color-primary-dark);color:#fff;padding:10px 18px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;box-shadow:0 4px 14px rgba(0,0,0,.2);z-index:50;}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(-4px);}
+
+  .section-label{font-size:12px;font-weight:700;color:var(--color-text-muted);letter-spacing:.05em;margin:26px 0 10px;text-transform:uppercase;}
+  .loading{text-align:center;padding:30px;color:var(--color-text-muted);font-size:13px;}
+
+  .master-list{list-style:none;margin:0;padding:0;}
+  .master-list li{display:flex;align-items:center;justify-content:space-between;padding:9px 4px;border-bottom:1px solid var(--color-border);font-size:14px;}
+  .master-list li:last-child{border-bottom:none;}
+  .master-list .item-unit{color:var(--color-text-muted);font-size:12px;margin-left:8px;}
+  .add-row{display:flex;gap:8px;margin-top:10px;}
+  .add-row input{flex:1;}
+  .add-row .unit-field{max-width:110px;}
+
+  @media (max-width:560px){.form-grid{grid-template-columns:1fr;}.role-toggle{flex-wrap:wrap;}}
+</style>
+
+<div class="app" id="app">
+  <div class="app-header">
+    <div class="app-title">
+      <span class="eyebrow">備品発注管理</span>
+      <h1>店舗備品発注システム</h1>
+    </div>
+    <div class="role-toggle" id="roleToggle">
+      <button data-role="store" class="active">店舗</button>
+      <button data-role="hq">本部</button>
+      <button data-role="master">マスタ管理</button>
+    </div>
+  </div>
+  <div id="root"><div class="loading">読み込み中…</div></div>
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+(function(){
+  const root = document.getElementById('root');
+  const toastEl = document.getElementById('toast');
+  let role = 'store';
+  let orders = [];
+  let masterStores = [];
+  let masterItems = [];
+  let loaded = false;
+  let storeName = '';
+  let hqStoreFilter = '';
+  let hqStatusFilter = '';
+
+  function showToast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    setTimeout(()=>toastEl.classList.remove('show'), 2200);
+  }
+
+  function esc(s){
+    return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function genOrderNo(){
+    const d = new Date();
+    const ym = String(d.getFullYear()).slice(2) + String(d.getMonth()+1).padStart(2,'0');
+    const seq = orders.filter(o => o.orderNo && o.orderNo.startsWith(ym)).length + 1;
+    return ym + '-' + String(seq).padStart(4,'0');
+  }
+
+  async function loadOrders(){
+    try{
+      const res = await window.storage.get('orders', true);
+      orders = res && res.value ? JSON.parse(res.value) : [];
+    }catch(e){ orders = []; }
+  }
+  async function saveOrders(){
+    try{
+      const result = await window.storage.set('orders', JSON.stringify(orders), true);
+      if(!result){ showToast('保存に失敗しました。もう一度お試しください'); }
+    }catch(e){ showToast('保存中にエラーが発生しました'); }
+  }
+
+  async function loadMasters(){
+    try{
+      const res = await window.storage.get('master-stores', true);
+      masterStores = res && res.value ? JSON.parse(res.value) : [];
+    }catch(e){ masterStores = []; }
+    try{
+      const res2 = await window.storage.get('master-items', true);
+      masterItems = res2 && res2.value ? JSON.parse(res2.value) : [];
+    }catch(e){ masterItems = []; }
+
+    if(masterStores.length === 0){
+      masterStores = ['本部', '高屋店'];
+      await saveMasterStores();
+    }
+  }
+  async function saveMasterStores(){
+    try{
+      const result = await window.storage.set('master-stores', JSON.stringify(masterStores), true);
+      if(!result){ showToast('店舗リストの保存に失敗しました'); }
+    }catch(e){ showToast('店舗リストの保存中にエラーが発生しました'); }
+  }
+  async function saveMasterItems(){
+    try{
+      const result = await window.storage.set('master-items', JSON.stringify(masterItems), true);
+      if(!result){ showToast('品目リストの保存に失敗しました'); }
+    }catch(e){ showToast('品目リストの保存中にエラーが発生しました'); }
+  }
+
+  async function loadStoreName(){
+    try{
+      const res = await window.storage.get('my-store-name', false);
+      storeName = res && res.value ? res.value : '';
+    }catch(e){ storeName = ''; }
+  }
+  async function saveStoreName(name){
+    storeName = name;
+    try{ await window.storage.set('my-store-name', name, false); }catch(e){}
+  }
+
+  function statusLabel(s){
+    if(s==='approved') return '承認済み';
+    if(s==='rejected') return '却下';
+    return '承認待ち';
+  }
+
+  function renderSlip(o, opts){
+    opts = opts || {};
+    const badge = `<span class="badge ${o.status}">${statusLabel(o.status)}</span>`;
+    let footer = '';
+    if(opts.hq && o.status === 'pending'){
+      footer = `
+        <div class="slip-footer">
+          <div style="flex:1 1 auto;">
+            <textarea placeholder="コメント（任意）" data-comment-for="${o.id}" rows="1"></textarea>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-approve" data-action="approve" data-id="${o.id}">承認する</button>
+            <button class="btn btn-reject" data-action="reject" data-id="${o.id}">却下する</button>
+          </div>
+        </div>`;
+    } else if(o.status !== 'pending' && o.decidedBy){
+      footer = `<div class="slip-footer"><span class="approve-note">${o.status==='approved'?'承認':'却下'}日時: ${esc(o.decidedAt||'')}${o.comment ? ' ／ コメント: ' + esc(o.comment) : ''}</span></div>`;
+    }
+    return `
+      <div class="slip">
+        <div class="slip-head">
+          <span class="slip-no">No. ${esc(o.orderNo)}</span>
+          <span class="slip-store">${esc(o.store)}</span>
+          ${badge}
+        </div>
+        <div class="slip-perf"></div>
+        <div class="slip-body">
+          <div class="slip-item">${esc(o.item)} ／ ${esc(o.qty)} ${esc(o.unit||'')}</div>
+          <div class="slip-meta">
+            <span>希望納品日: ${esc(o.dueDate || '指定なし')}</span>
+            <span>申請日: ${esc(o.createdAt)}</span>
+            <span>申請者: ${esc(o.requester || '未記入')}</span>
+          </div>
+          ${o.note ? `<div class="slip-note">${esc(o.note)}</div>` : ''}
+        </div>
+        ${footer}
+      </div>`;
+  }
+
+  function renderStoreView(){
+    const myOrders = orders.filter(o => o.store === storeName)
+      .sort((a,b)=> new Date(b.createdAtRaw) - new Date(a.createdAtRaw));
+
+    const storeOptions = masterStores.map(s=>`<option value="${esc(s)}" ${s===storeName?'selected':''}>${esc(s)}</option>`).join('');
+    const itemOptions = masterItems.map(it=>`<option value="${esc(it.name)}" data-unit="${esc(it.unit||'')}">${esc(it.name)}</option>`).join('');
+
+    root.innerHTML = `
+      <div class="card">
+        <h2>発注する店舗</h2>
+        ${masterStores.length === 0
+          ? `<div class="empty" style="padding:16px 0;"><strong>店舗が未登録です</strong>「マスタ管理」から店舗を登録してください</div>`
+          : `<div class="form-grid"><div class="full">
+              <label>店舗名</label>
+              <select id="storeNameSelect">
+                <option value="">-- 選択してください --</option>
+                ${storeOptions}
+              </select>
+            </div></div>`
+        }
+      </div>
+
+      <div class="card">
+        <h2>新規発注</h2>
+        ${masterItems.length === 0
+          ? `<div class="empty" style="padding:16px 0;"><strong>品目が未登録です</strong>「マスタ管理」から品目を登録してください</div>`
+          : `<form id="orderForm">
+          <div class="form-grid">
+            <div class="full">
+              <label>品名</label>
+              <select id="itemSelect" required>
+                <option value="">-- 選択してください --</option>
+                ${itemOptions}
+              </select>
+            </div>
+            <div>
+              <label>数量</label>
+              <input type="number" id="qtyInput" min="1" placeholder="1" required>
+            </div>
+            <div>
+              <label>単位</label>
+              <input type="text" id="unitInput" placeholder="例）箱・個・冊">
+            </div>
+            <div>
+              <label>希望納品日</label>
+              <input type="date" id="dueInput">
+            </div>
+            <div>
+              <label>申請者名</label>
+              <input type="text" id="requesterInput" placeholder="任意">
+            </div>
+            <div class="full">
+              <label>備考</label>
+              <textarea id="noteInput" placeholder="任意（用途・補足など）"></textarea>
+            </div>
+          </div>
+          <div style="margin-top:14px;text-align:right;">
+            <button type="submit" class="btn btn-primary">発注する</button>
+          </div>
+        </form>`
+        }
+      </div>
+
+      <div class="section-label">発注履歴 ${storeName ? '（' + esc(storeName) + '）' : ''}</div>
+      ${!storeName
+        ? `<div class="empty"><strong>店舗を選択してください</strong>選択すると、この店舗の発注履歴が表示されます</div>`
+        : myOrders.length === 0
+          ? `<div class="empty"><strong>まだ発注はありません</strong>上のフォームから最初の発注を登録してください</div>`
+          : myOrders.map(o => renderSlip(o)).join('')
+      }
+    `;
+
+    const storeSel = document.getElementById('storeNameSelect');
+    if(storeSel){
+      storeSel.addEventListener('change', async (e)=>{
+        await saveStoreName(e.target.value);
+        renderStoreView();
+      });
+    }
+
+    const itemSel = document.getElementById('itemSelect');
+    if(itemSel){
+      itemSel.addEventListener('change', (e)=>{
+        const opt = e.target.selectedOptions[0];
+        const unit = opt ? opt.getAttribute('data-unit') : '';
+        if(unit) document.getElementById('unitInput').value = unit;
+      });
+    }
+
+    const form = document.getElementById('orderForm');
+    if(form){
+      form.addEventListener('submit', async (e)=>{
+        e.preventDefault();
+        if(!storeName){ showToast('先に店舗を選択してください'); return; }
+        const item = document.getElementById('itemSelect').value;
+        const qty = document.getElementById('qtyInput').value;
+        const unit = document.getElementById('unitInput').value.trim();
+        const due = document.getElementById('dueInput').value;
+        const requester = document.getElementById('requesterInput').value.trim();
+        const note = document.getElementById('noteInput').value.trim();
+        if(!item || !qty) return;
+
+        const now = new Date();
+        const order = {
+          id: 'o_' + Date.now() + '_' + Math.random().toString(36).slice(2,7),
+          orderNo: genOrderNo(),
+          store: storeName,
+          item, qty, unit, dueDate: due, requester, note,
+          status: 'pending',
+          createdAt: now.toLocaleString('ja-JP'),
+          createdAtRaw: now.toISOString(),
+          comment: '', decidedBy: '', decidedAt: ''
+        };
+        orders.push(order);
+        await saveOrders();
+        showToast(`発注を登録しました（No. ${order.orderNo}）`);
+        renderStoreView();
+      });
+    }
+  }
+
+  function renderHQView(){
+    const stores = [...new Set(orders.map(o=>o.store))].sort();
+    let list = orders.slice().sort((a,b)=> new Date(b.createdAtRaw) - new Date(a.createdAtRaw));
+    if(hqStoreFilter) list = list.filter(o => o.store === hqStoreFilter);
+    if(hqStatusFilter) list = list.filter(o => o.status === hqStatusFilter);
+
+    const pendingCount = orders.filter(o=>o.status==='pending').length;
+
+    root.innerHTML = `
+      <div class="card" style="display:flex;gap:24px;flex-wrap:wrap;">
+        <div><div style="font-size:12px;color:var(--color-text-muted);">承認待ち</div><div style="font-size:22px;font-weight:800;color:var(--color-accent-pending);">${pendingCount}件</div></div>
+        <div><div style="font-size:12px;color:var(--color-text-muted);">登録店舗数</div><div style="font-size:22px;font-weight:800;color:var(--color-primary-dark);">${stores.length}店舗</div></div>
+        <div><div style="font-size:12px;color:var(--color-text-muted);">総発注件数</div><div style="font-size:22px;font-weight:800;color:var(--color-primary-dark);">${orders.length}件</div></div>
+      </div>
+
+      <div class="filters">
+        <select id="storeFilter">
+          <option value="">すべての店舗</option>
+          ${stores.map(s=>`<option value="${esc(s)}" ${s===hqStoreFilter?'selected':''}>${esc(s)}</option>`).join('')}
+        </select>
+        <select id="statusFilter">
+          <option value="">すべてのステータス</option>
+          <option value="pending" ${hqStatusFilter==='pending'?'selected':''}>承認待ち</option>
+          <option value="approved" ${hqStatusFilter==='approved'?'selected':''}>承認済み</option>
+          <option value="rejected" ${hqStatusFilter==='rejected'?'selected':''}>却下</option>
+        </select>
+      </div>
+
+      ${list.length === 0
+        ? `<div class="empty"><strong>該当する発注がありません</strong>店舗からの発注が届くとここに表示されます</div>`
+        : list.map(o => renderSlip(o, {hq:true})).join('')
+      }
+    `;
+
+    document.getElementById('storeFilter').addEventListener('change', e=>{ hqStoreFilter = e.target.value; renderHQView(); });
+    document.getElementById('statusFilter').addEventListener('change', e=>{ hqStatusFilter = e.target.value; renderHQView(); });
+
+    root.querySelectorAll('[data-action]').forEach(btn=>{
+      btn.addEventListener('click', async ()=>{
+        const id = btn.getAttribute('data-id');
+        const action = btn.getAttribute('data-action');
+        const order = orders.find(o=>o.id===id);
+        if(!order) return;
+        const commentEl = root.querySelector(`[data-comment-for="${id}"]`);
+        const comment = commentEl ? commentEl.value.trim() : '';
+        order.status = action === 'approve' ? 'approved' : 'rejected';
+        order.comment = comment;
+        order.decidedAt = new Date().toLocaleString('ja-JP');
+        order.decidedBy = '本部';
+        await saveOrders();
+        showToast(action === 'approve' ? '承認しました' : '却下しました');
+        renderHQView();
+      });
+    });
+  }
+
+  function renderMasterView(){
+    root.innerHTML = `
+      <div class="card">
+        <h2>店舗リスト管理</h2>
+        <ul class="master-list" id="storeMasterList">
+          ${masterStores.length === 0
+            ? '<li style="color:var(--color-text-muted);">まだ店舗が登録されていません</li>'
+            : masterStores.map((s,i)=>`<li><span>${esc(s)}</span><button class="btn btn-sm btn-danger-ghost" data-remove-store="${i}">削除</button></li>`).join('')
+          }
+        </ul>
+        <div class="add-row">
+          <input type="text" id="newStoreInput" placeholder="例）〇〇店">
+          <button class="btn btn-primary btn-sm" id="addStoreBtn">追加</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>品目リスト管理</h2>
+        <ul class="master-list" id="itemMasterList">
+          ${masterItems.length === 0
+            ? '<li style="color:var(--color-text-muted);">まだ品目が登録されていません</li>'
+            : masterItems.map((it,i)=>`<li><span>${esc(it.name)}${it.unit?`<span class="item-unit">（${esc(it.unit)}）</span>`:''}</span><button class="btn btn-sm btn-danger-ghost" data-remove-item="${i}">削除</button></li>`).join('')
+          }
+        </ul>
+        <div class="add-row">
+          <input type="text" id="newItemInput" placeholder="例）コピー用紙 A4">
+          <input type="text" id="newItemUnitInput" class="unit-field" placeholder="単位（任意）">
+          <button class="btn btn-primary btn-sm" id="addItemBtn">追加</button>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('addStoreBtn').addEventListener('click', async ()=>{
+      const input = document.getElementById('newStoreInput');
+      const val = input.value.trim();
+      if(!val) return;
+      if(masterStores.includes(val)){ showToast('すでに登録されています'); return; }
+      masterStores.push(val);
+      await saveMasterStores();
+      showToast('店舗を追加しました');
+      renderMasterView();
+    });
+
+    document.getElementById('addItemBtn').addEventListener('click', async ()=>{
+      const nameInput = document.getElementById('newItemInput');
+      const unitInput = document.getElementById('newItemUnitInput');
+      const name = nameInput.value.trim();
+      const unit = unitInput.value.trim();
+      if(!name) return;
+      if(masterItems.some(it=>it.name===name)){ showToast('すでに登録されています'); return; }
+      masterItems.push({name, unit});
+      await saveMasterItems();
+      showToast('品目を追加しました');
+      renderMasterView();
+    });
+
+    root.querySelectorAll('[data-remove-store]').forEach(btn=>{
+      btn.addEventListener('click', async ()=>{
+        const idx = parseInt(btn.getAttribute('data-remove-store'), 10);
+        masterStores.splice(idx,1);
+        await saveMasterStores();
+        showToast('店舗を削除しました');
+        renderMasterView();
+      });
+    });
+    root.querySelectorAll('[data-remove-item]').forEach(btn=>{
+      btn.addEventListener('click', async ()=>{
+        const idx = parseInt(btn.getAttribute('data-remove-item'), 10);
+        masterItems.splice(idx,1);
+        await saveMasterItems();
+        showToast('品目を削除しました');
+        renderMasterView();
+      });
+    });
+  }
+
+  function render(){
+    if(!loaded){
+      root.innerHTML = '<div class="loading">読み込み中…</div>';
+      return;
+    }
+    if(role === 'store') renderStoreView();
+    else if(role === 'hq') renderHQView();
+    else renderMasterView();
+  }
+
+  document.getElementById('roleToggle').addEventListener('click', (e)=>{
+    const btn = e.target.closest('button[data-role]');
+    if(!btn) return;
+    role = btn.getAttribute('data-role');
+    document.querySelectorAll('#roleToggle button').forEach(b=>b.classList.toggle('active', b===btn));
+    render();
+  });
+
+  (async function init(){
+    await Promise.all([loadOrders(), loadMasters(), loadStoreName()]);
+    loaded = true;
+    render();
+  })();
+})();
+</script>
