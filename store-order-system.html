@@ -86,6 +86,13 @@
   .section-label{font-size:12px;font-weight:700;color:var(--color-text-muted);letter-spacing:.05em;margin:26px 0 10px;text-transform:uppercase;}
   .loading{text-align:center;padding:30px;color:var(--color-text-muted);font-size:13px;}
 
+  .gate{max-width:340px;margin:60px auto;text-align:center;}
+  .gate .gate-icon{font-size:28px;margin-bottom:10px;}
+  .gate h2{font-size:15px;margin:0 0 6px;color:var(--color-primary-dark);}
+  .gate p{font-size:13px;color:var(--color-text-muted);margin:0 0 18px;}
+  .gate input{text-align:center;letter-spacing:.2em;font-size:16px;margin-bottom:10px;}
+  .gate .error{color:var(--color-accent-rejected);font-size:12px;margin-bottom:10px;min-height:16px;}
+
   .master-list{list-style:none;margin:0;padding:0;}
   .master-list li{display:flex;align-items:center;justify-content:space-between;padding:9px 4px;border-bottom:1px solid var(--color-border);font-size:14px;}
   .master-list li:last-child{border-bottom:none;}
@@ -125,6 +132,8 @@
   let storeName = '';
   let hqStoreFilter = '';
   let hqStatusFilter = '';
+  let masterUnlocked = false;
+  const MASTER_PASSWORD = '1234';
 
   function showToast(msg){
     toastEl.textContent = msg;
@@ -417,8 +426,38 @@
     });
   }
 
+  function renderMasterGate(){
+    root.innerHTML = `
+      <div class="gate">
+        <div class="gate-icon">🔒</div>
+        <h2>マスタ管理は保護されています</h2>
+        <p>暗証番号を入力してください</p>
+        <input type="password" id="gatePassword" inputmode="numeric" placeholder="暗証番号" maxlength="12">
+        <div class="error" id="gateError"></div>
+        <button class="btn btn-primary" id="gateSubmit" style="width:100%;">解除する</button>
+      </div>
+    `;
+    const input = document.getElementById('gatePassword');
+    const submit = () => {
+      if(input.value === MASTER_PASSWORD){
+        masterUnlocked = true;
+        renderMasterView();
+      } else {
+        document.getElementById('gateError').textContent = '暗証番号が正しくありません';
+        input.value = '';
+        input.focus();
+      }
+    };
+    document.getElementById('gateSubmit').addEventListener('click', submit);
+    input.addEventListener('keydown', (e)=>{ if(e.key === 'Enter') submit(); });
+    input.focus();
+  }
+
   function renderMasterView(){
     root.innerHTML = `
+      <div style="text-align:right;margin-bottom:10px;">
+        <button class="btn btn-outline btn-sm" id="lockBtn">🔒 ロックする</button>
+      </div>
       <div class="card">
         <h2>店舗リスト管理</h2>
         <ul class="master-list" id="storeMasterList">
@@ -448,6 +487,11 @@
         </div>
       </div>
     `;
+
+    document.getElementById('lockBtn').addEventListener('click', ()=>{
+      masterUnlocked = false;
+      renderMasterGate();
+    });
 
     document.getElementById('addStoreBtn').addEventListener('click', async ()=>{
       const input = document.getElementById('newStoreInput');
@@ -500,7 +544,8 @@
     }
     if(role === 'store') renderStoreView();
     else if(role === 'hq') renderHQView();
-    else renderMasterView();
+    else if(masterUnlocked) renderMasterView();
+    else renderMasterGate();
   }
 
   document.getElementById('roleToggle').addEventListener('click', (e)=>{
