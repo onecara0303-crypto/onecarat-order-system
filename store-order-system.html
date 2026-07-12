@@ -211,7 +211,7 @@
       try{ await window.storage.set('master-stores-version', STORE_SEED_VERSION, true); }catch(e){}
     }
 
-    const ITEM_SEED_VERSION = 'v5';
+    const ITEM_SEED_VERSION = 'v6';
     let itemSeedVersion = '';
     try{
       const ivRes = await window.storage.get('master-items-version', true);
@@ -219,7 +219,7 @@
     }catch(e){ itemSeedVersion = ''; }
 
     if(itemSeedVersion !== ITEM_SEED_VERSION){
-      const mk = (name, category, unit) => ({name, category, unit: unit || ''});
+      const mk = (name, category, unit, type) => ({name, category, unit: unit || '', type: type || ''});
       masterItems = [
         // 本社発注
         mk('ペットシーツ','本社発注'),
@@ -236,40 +236,40 @@
         mk('ヒーター(本体)','本社発注'),
         mk('ヒーター(コード)','本社発注'),
         // 高屋発注(月曜日)
-        mk('ダイフェン(薬)','高屋発注(月曜日)'),
-        mk('ミノマイシン(薬)','高屋発注(月曜日)'),
-        mk('エスカゾール(薬)','高屋発注(月曜日)'),
-        mk('フラジール(薬)','高屋発注(月曜日)'),
-        mk('ビブラマイシン(薬)','高屋発注(月曜日)'),
-        mk('エピスース(シャンプー)','高屋発注(月曜日)'),
-        mk('ミルベマイシン(薬)','高屋発注(月曜日)'),
-        mk('トブラシン(目薬)','高屋発注(月曜日)'),
-        mk('ノルバサン(シャンプー)','高屋発注(月曜日)'),
-        mk('バイコックス(薬)','高屋発注(月曜日)'),
-        mk('オフロキサシン(目薬)','高屋発注(月曜日)'),
-        mk('マラセブ(シャンプー)','高屋発注(月曜日)'),
-        mk('イトラコナゾール(薬)','高屋発注(月曜日)'),
-        mk('ティアローズ(目薬)','高屋発注(月曜日)'),
-        mk('シリンジ(備品)','高屋発注(月曜日)'),
+        mk('ダイフェン(薬)','高屋発注(月曜日)','','薬'),
+        mk('ミノマイシン(薬)','高屋発注(月曜日)','','薬'),
+        mk('エスカゾール(薬)','高屋発注(月曜日)','','薬'),
+        mk('フラジール(薬)','高屋発注(月曜日)','','薬'),
+        mk('ビブラマイシン(薬)','高屋発注(月曜日)','','薬'),
+        mk('エピスース(シャンプー)','高屋発注(月曜日)','','シャンプー'),
+        mk('ミルベマイシン(薬)','高屋発注(月曜日)','','薬'),
+        mk('トブラシン(目薬)','高屋発注(月曜日)','','目薬'),
+        mk('ノルバサン(シャンプー)','高屋発注(月曜日)','','シャンプー'),
+        mk('バイコックス(薬)','高屋発注(月曜日)','','薬'),
+        mk('オフロキサシン(目薬)','高屋発注(月曜日)','','目薬'),
+        mk('マラセブ(シャンプー)','高屋発注(月曜日)','','シャンプー'),
+        mk('イトラコナゾール(薬)','高屋発注(月曜日)','','薬'),
+        mk('ティアローズ(目薬)','高屋発注(月曜日)','','目薬'),
+        mk('シリンジ(備品)','高屋発注(月曜日)','','備品'),
         mk('フロントラインスプレー','高屋発注(月曜日)'),
-        mk('ゲンタマイシン(目薬)','高屋発注(月曜日)'),
-        mk('ミヤBM(薬)','高屋発注(月曜日)'),
-        mk('ロメワン(目薬)','高屋発注(月曜日)'),
-        mk('ゲンタシン(ネブ)','高屋発注(月曜日)'),
-        mk('ビオイムバスター(薬)','高屋発注(月曜日)'),
-        mk('ヒビクス軟膏(塗り薬)','高屋発注(月曜日)'),
-        mk('ビソルボン(ネブ)','高屋発注(月曜日)'),
-        mk('ディアバスター(薬)','高屋発注(月曜日)'),
-        mk('フロリード(塗り薬)','高屋発注(月曜日)'),
-        mk('生理食塩水(ネブ)','高屋発注(月曜日)'),
-        mk('クロロマイセチン(薬)','高屋発注(月曜日)'),
-        mk('ビクタスクリーム(塗り薬)','高屋発注(月曜日)'),
-        mk('ボスミン(ネブ)','高屋発注(月曜日)'),
-        mk('アモキクリア(薬)','高屋発注(月曜日)'),
-        mk('パルボチェックマン(検査)','高屋発注(月曜日)'),
-        mk('チューブダイエット(フード)','高屋発注(月曜日)'),
-        mk('ビクタスSS(薬)','高屋発注(月曜日)'),
-        mk('ジスチェックマン(検査)','高屋発注(月曜日)'),
+        mk('ゲンタマイシン(目薬)','高屋発注(月曜日)','','目薬'),
+        mk('ミヤBM(薬)','高屋発注(月曜日)','','薬'),
+        mk('ロメワン(目薬)','高屋発注(月曜日)','','目薬'),
+        mk('ゲンタシン(ネブ)','高屋発注(月曜日)','','ネブ'),
+        mk('ビオイムバスター(薬)','高屋発注(月曜日)','','薬'),
+        mk('ヒビクス軟膏(塗り薬)','高屋発注(月曜日)','','塗り薬'),
+        mk('ビソルボン(ネブ)','高屋発注(月曜日)','','ネブ'),
+        mk('ディアバスター(薬)','高屋発注(月曜日)','','薬'),
+        mk('フロリード(塗り薬)','高屋発注(月曜日)','','塗り薬'),
+        mk('生理食塩水(ネブ)','高屋発注(月曜日)','','ネブ'),
+        mk('クロロマイセチン(薬)','高屋発注(月曜日)','','薬'),
+        mk('ビクタスクリーム(塗り薬)','高屋発注(月曜日)','','塗り薬'),
+        mk('ボスミン(ネブ)','高屋発注(月曜日)','','ネブ'),
+        mk('アモキクリア(薬)','高屋発注(月曜日)','','薬'),
+        mk('パルボチェックマン(検査)','高屋発注(月曜日)','','検査'),
+        mk('チューブダイエット(フード)','高屋発注(月曜日)','','フード'),
+        mk('ビクタスSS(薬)','高屋発注(月曜日)','','薬'),
+        mk('ジスチェックマン(検査)','高屋発注(月曜日)','','検査'),
         mk('ブドウ糖','高屋発注(月曜日)'),
         // 高屋発注(第一・第三水曜日)
         mk('給水器','高屋発注(第一・第三水曜日)'),
@@ -397,7 +397,7 @@
       .map(s=>`<option value="${esc(s)}" ${s===storeName?'selected':''}>${esc(s)}</option>`).join('');
     const itemOptions = CATEGORY_LIST.filter(cat => masterItems.some(it => (it.category||'その他') === cat)).map(cat => {
       const opts = masterItems.filter(it => (it.category||'その他') === cat)
-        .slice().sort((a,b)=>a.name.localeCompare(b.name,'ja'))
+        .slice().sort((a,b)=> (a.type||'').localeCompare(b.type||'','ja') || a.name.localeCompare(b.name,'ja'))
         .map(it=>`<option value="${esc(it.name)}" data-unit="${esc(it.unit||'')}" data-category="${esc(it.category||'')}">${esc(it.name)}</option>`).join('');
       return `<optgroup label="${esc(cat)}">${opts}</optgroup>`;
     }).join('');
@@ -847,7 +847,7 @@
             : CATEGORY_LIST.filter(cat => masterItems.some(it => (it.category||'その他') === cat)).map(cat => `
                 <li style="border-bottom:none;padding-top:16px;padding-bottom:2px;"><strong style="font-size:12px;color:var(--color-text-muted);">${esc(cat)}</strong></li>
                 ${masterItems.filter(it => (it.category||'その他') === cat)
-                  .slice().sort((a,b)=>a.name.localeCompare(b.name,'ja'))
+                  .slice().sort((a,b)=> (a.type||'').localeCompare(b.type||'','ja') || a.name.localeCompare(b.name,'ja'))
                   .map(it=>`<li><span>${esc(it.name)}${it.unit?`<span class="item-unit">（${esc(it.unit)}）</span>`:''}</span><button class="btn btn-sm btn-danger-ghost" data-remove-item="${esc(it.name)}">削除</button></li>`).join('')}
               `).join('')
           }
