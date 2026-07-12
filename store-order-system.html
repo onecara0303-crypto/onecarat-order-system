@@ -147,7 +147,9 @@
   let hqOrderedFilter = '';
   let masterUnlocked = false;
   let masterSubView = 'lists';
+  let hqUnlocked = false;
   const MASTER_PASSWORD = '1234';
+  const HQ_PASSWORD = '5678';
   const CATEGORY_LIST = ['本社発注','高屋発注(月曜日)','高屋発注(第一・第三水曜日)','高屋発注(いつでも)','三浦発注(直LINE)','缶詰(ケース発注可)','缶詰(ケース発注不可)','その他'];
   const HQ_GROUPS = {
     takaya: {label:'高屋', categories:['高屋発注(月曜日)','高屋発注(第一・第三水曜日)','高屋発注(いつでも)','缶詰(ケース発注可)','缶詰(ケース発注不可)']},
@@ -378,7 +380,6 @@
           <div class="slip-item">${esc(o.item)} ／ ${esc(o.qty)} ${esc(o.unit||'')}</div>
           <div class="slip-meta">
             ${o.category ? `<span>発注先: ${esc(o.category)}</span>` : ''}
-            <span>希望納品日: ${esc(o.dueDate || '指定なし')}</span>
             <span>申請日: ${esc(o.createdAt)}</span>
             <span>申請者: ${esc(o.requester || '未記入')}</span>
           </div>
@@ -448,10 +449,6 @@
               <input type="text" id="unitInput" placeholder="例）箱・個・冊">
             </div>
             <div>
-              <label>希望納品日</label>
-              <input type="date" id="dueInput">
-            </div>
-            <div>
               <label>申請者名</label>
               <input type="text" id="requesterInput" placeholder="任意">
             </div>
@@ -504,7 +501,6 @@
         const category = selectedOpt ? (selectedOpt.getAttribute('data-category') || '') : '';
         const qty = document.getElementById('qtyInput').value;
         const unit = document.getElementById('unitInput').value.trim();
-        const due = document.getElementById('dueInput').value;
         const requester = document.getElementById('requesterInput').value.trim();
         const note = document.getElementById('noteInput').value.trim();
         if(!item || !qty) return;
@@ -514,7 +510,7 @@
           id: 'o_' + Date.now() + '_' + Math.random().toString(36).slice(2,7),
           orderNo: genOrderNo(),
           store: storeName,
-          item, category, qty, unit, dueDate: due, requester, note,
+          item, category, qty, unit, requester, note,
           status: 'pending',
           createdAt: now.toLocaleString('ja-JP'),
           createdAtRaw: now.toISOString(),
@@ -545,8 +541,11 @@
     const unorderedCount = groupOrders.filter(o=>o.status==='approved' && !o.ordered).length;
 
     root.innerHTML = `
-      <div class="role-toggle" id="hqGroupToggle" style="margin-bottom:14px;">
-        ${Object.entries(HQ_GROUPS).map(([key,g])=>`<button data-group="${key}" class="${hqGroupView===key?'active':''}">${esc(g.label)}</button>`).join('')}
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
+        <div class="role-toggle" id="hqGroupToggle">
+          ${Object.entries(HQ_GROUPS).map(([key,g])=>`<button data-group="${key}" class="${hqGroupView===key?'active':''}">${esc(g.label)}</button>`).join('')}
+        </div>
+        <button class="btn btn-outline btn-sm" id="hqLockBtn">🔒 ロックする</button>
       </div>
 
       <div class="card" style="display:flex;gap:24px;flex-wrap:wrap;">
@@ -590,6 +589,10 @@
       hqGroupView = btn.getAttribute('data-group');
       hqStoreFilter = ''; hqStatusFilter = ''; hqCategoryFilter = ''; hqOrderedFilter = '';
       renderHQView();
+    });
+    document.getElementById('hqLockBtn').addEventListener('click', ()=>{
+      hqUnlocked = false;
+      renderHQGate();
     });
     document.getElementById('storeFilter').addEventListener('change', e=>{ hqStoreFilter = e.target.value; renderHQView(); });
     document.getElementById('categoryFilter').addEventListener('change', e=>{ hqCategoryFilter = e.target.value; renderHQView(); });
@@ -735,12 +738,12 @@
     `;
 
     document.getElementById('exportCsvBtn').addEventListener('click', ()=>{
-      const header = ['発注番号','店舗','品名','数量','単位','発注先','ステータス','発注済み','発注日時','希望納品日','申請者','申請日','承認/却下日時','コメント','備考'];
+      const header = ['発注番号','店舗','品名','数量','単位','発注先','ステータス','発注済み','発注日時','申請者','申請日','承認/却下日時','コメント','備考'];
       const rows = orders.slice().sort((a,b)=> new Date(a.createdAtRaw) - new Date(b.createdAtRaw))
         .map(o => [
           o.orderNo, o.store, o.item, o.qty, o.unit, o.category || '',
           statusLabel(o.status), (o.status==='approved' && o.ordered) ? '発注済み' : (o.status==='approved' ? '未発注' : ''),
-          o.orderedAt || '', o.dueDate || '', o.requester || '', o.createdAt,
+          o.orderedAt || '', o.requester || '', o.createdAt,
           o.decidedAt || '', o.comment || '', o.note || ''
         ]);
       const csv = toCSV([header, ...rows]);
@@ -751,10 +754,26 @@
   }
 
   function renderMasterGate(){
+    renderPasswordGate({
+      title: 'マスタ管理は保護されています',
+      password: MASTER_PASSWORD,
+      onSuccess: () => { masterUnlocked = true; renderMasterView(); }
+    });
+  }
+
+  function renderHQGate(){
+    renderPasswordGate({
+      title: '本部機能は保護されています',
+      password: HQ_PASSWORD,
+      onSuccess: () => { hqUnlocked = true; renderHQView(); }
+    });
+  }
+
+  function renderPasswordGate({title, password, onSuccess}){
     root.innerHTML = `
       <div class="gate">
         <div class="gate-icon">🔒</div>
-        <h2>マスタ管理は保護されています</h2>
+        <h2>${esc(title)}</h2>
         <p>暗証番号を入力してください</p>
         <input type="password" id="gatePassword" inputmode="numeric" placeholder="暗証番号" maxlength="12">
         <div class="error" id="gateError"></div>
@@ -763,9 +782,8 @@
     `;
     const input = document.getElementById('gatePassword');
     const submit = () => {
-      if(input.value === MASTER_PASSWORD){
-        masterUnlocked = true;
-        renderMasterView();
+      if(input.value === password){
+        onSuccess();
       } else {
         document.getElementById('gateError').textContent = '暗証番号が正しくありません';
         input.value = '';
@@ -897,7 +915,7 @@
       return;
     }
     if(role === 'store') renderStoreView();
-    else if(role === 'hq') renderHQView();
+    else if(role === 'hq') { hqUnlocked ? renderHQView() : renderHQGate(); }
     else if(masterUnlocked) renderMasterView();
     else renderMasterGate();
   }
