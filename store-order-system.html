@@ -93,6 +93,17 @@
   .gate input{text-align:center;letter-spacing:.2em;font-size:16px;margin-bottom:10px;}
   .gate .error{color:var(--color-accent-rejected);font-size:12px;margin-bottom:10px;min-height:16px;}
 
+  .report-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+  .report-row .label{width:90px;flex-shrink:0;font-size:13px;font-weight:600;}
+  .report-row .bar-track{flex:1;background:var(--color-bg);border-radius:6px;height:20px;overflow:hidden;}
+  .report-row .bar-fill{height:100%;background:var(--color-primary);border-radius:6px;transition:width .3s;}
+  .report-row .count{width:56px;text-align:right;font-family:var(--font-mono);font-size:13px;color:var(--color-text-muted);flex-shrink:0;}
+
+  table.report-table{width:100%;border-collapse:collapse;font-size:13px;}
+  table.report-table th,table.report-table td{padding:8px 10px;border-bottom:1px solid var(--color-border);text-align:left;}
+  table.report-table th{color:var(--color-text-muted);font-weight:600;font-size:12px;}
+  table.report-table td.num{text-align:right;font-family:var(--font-mono);}
+
   .master-list{list-style:none;margin:0;padding:0;}
   .master-list li{display:flex;align-items:center;justify-content:space-between;padding:9px 4px;border-bottom:1px solid var(--color-border);font-size:14px;}
   .master-list li:last-child{border-bottom:none;}
@@ -113,6 +124,7 @@
     <div class="role-toggle" id="roleToggle">
       <button data-role="store" class="active">店舗</button>
       <button data-role="hq">本部</button>
+      <button data-role="report">レポート</button>
       <button data-role="master">マスタ管理</button>
     </div>
   </div>
@@ -596,6 +608,122 @@
     });
   }
 
+  function toCSV(rows){
+    const esc2 = (v) => {
+      const s = String(v ?? '');
+      if(/[",\n]/.test(s)) return '"' + s.replace(/"/g,'""') + '"';
+      return s;
+    };
+    return rows.map(row => row.map(esc2).join(',')).join('\r\n');
+  }
+
+  function downloadCSV(filename, csvString){
+    const blob = new Blob(['\uFEFF' + csvString], {type: 'text/csv;charset=utf-8;'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(()=>URL.revokeObjectURL(url), 1000);
+  }
+
+  function renderReportView(){
+    const storeStats = {};
+    masterStores.forEach(s => { storeStats[s] = {total:0, pending:0, approved:0, rejected:0, ordered:0}; });
+    orders.forEach(o => {
+      if(!storeStats[o.store]) storeStats[o.store] = {total:0, pending:0, approved:0, rejected:0, ordered:0};
+      storeStats[o.store].total++;
+      if(o.status === 'pending') storeStats[o.store].pending++;
+      if(o.status === 'approved') storeStats[o.store].approved++;
+      if(o.status === 'rejected') storeStats[o.store].rejected++;
+      if(o.status === 'approved' && o.ordered) storeStats[o.store].ordered++;
+    });
+    const storeEntries = Object.entries(storeStats).sort((a,b)=> b[1].total - a[1].total);
+    const maxTotal = Math.max(1, ...storeEntries.map(([,v])=>v.total));
+
+    const categoryStats = {};
+    orders.forEach(o => {
+      const cat = o.category || 'その他';
+      categoryStats[cat] = (categoryStats[cat] || 0) + 1;
+    });
+    const categoryEntries = Object.entries(categoryStats).sort((a,b)=> b[1]-a[1]);
+    const maxCat = Math.max(1, ...categoryEntries.map(([,v])=>v));
+
+    root.innerHTML = `
+      <div class="card" style="display:flex;gap:24px;flex-wrap:wrap;align-items:center;justify-content:space-between;">
+        <div style="display:flex;gap:24px;flex-wrap:wrap;">
+          <div><div style="font-size:12px;color:var(--color-text-muted);">総発注件数</div><div style="font-size:22px;font-weight:800;color:var(--color-primary-dark);">${orders.length}件</div></div>
+          <div><div style="font-size:12px;color:var(--color-text-muted);">登録店舗数</div><div style="font-size:22px;font-weight:800;color:var(--color-primary-dark);">${storeEntries.length}店舗</div></div>
+        </div>
+        <button class="btn btn-primary btn-sm" id="exportCsvBtn">CSVダウンロード</button>
+      </div>
+
+      <div class="card">
+        <h2>店舗別 発注件数</h2>
+        ${storeEntries.length === 0
+          ? `<div class="empty"><strong>データがありません</strong>店舗からの発注が登録されると表示されます</div>`
+          : storeEntries.map(([store, v]) => `
+              <div class="report-row">
+                <div class="label">${esc(store)}</div>
+                <div class="bar-track"><div class="bar-fill" style="width:${(v.total/maxTotal*100).toFixed(1)}%;"></div></div>
+                <div class="count">${v.total}件</div>
+              </div>`).join('')
+        }
+      </div>
+
+      <div class="card">
+        <h2>店舗別 内訳</h2>
+        ${storeEntries.length === 0
+          ? `<div class="empty"><strong>データがありません</strong></div>`
+          : `<table class="report-table">
+              <thead><tr><th>店舗</th><th class="num">総件数</th><th class="num">承認待ち</th><th class="num">承認済み</th><th class="num">却下</th><th class="num">発注済み</th></tr></thead>
+              <tbody>
+                ${storeEntries.map(([store,v])=>`
+                  <tr>
+                    <td>${esc(store)}</td>
+                    <td class="num">${v.total}</td>
+                    <td class="num">${v.pending}</td>
+                    <td class="num">${v.approved}</td>
+                    <td class="num">${v.rejected}</td>
+                    <td class="num">${v.ordered}</td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>`
+        }
+      </div>
+
+      <div class="card">
+        <h2>発注先別 件数</h2>
+        ${categoryEntries.length === 0
+          ? `<div class="empty"><strong>データがありません</strong></div>`
+          : categoryEntries.map(([cat, n]) => `
+              <div class="report-row">
+                <div class="label" style="width:150px;">${esc(cat)}</div>
+                <div class="bar-track"><div class="bar-fill" style="width:${(n/maxCat*100).toFixed(1)}%;"></div></div>
+                <div class="count">${n}件</div>
+              </div>`).join('')
+        }
+      </div>
+    `;
+
+    document.getElementById('exportCsvBtn').addEventListener('click', ()=>{
+      const header = ['発注番号','店舗','品名','数量','単位','発注先','ステータス','発注済み','発注日時','希望納品日','申請者','申請日','承認/却下日時','コメント','備考'];
+      const rows = orders.slice().sort((a,b)=> new Date(a.createdAtRaw) - new Date(b.createdAtRaw))
+        .map(o => [
+          o.orderNo, o.store, o.item, o.qty, o.unit, o.category || '',
+          statusLabel(o.status), (o.status==='approved' && o.ordered) ? '発注済み' : (o.status==='approved' ? '未発注' : ''),
+          o.orderedAt || '', o.dueDate || '', o.requester || '', o.createdAt,
+          o.decidedAt || '', o.comment || '', o.note || ''
+        ]);
+      const csv = toCSV([header, ...rows]);
+      const today = new Date().toISOString().slice(0,10);
+      downloadCSV(`発注履歴_${today}.csv`, csv);
+      showToast('CSVをダウンロードしました');
+    });
+  }
+
   function renderMasterGate(){
     root.innerHTML = `
       <div class="gate">
@@ -723,6 +851,7 @@
     }
     if(role === 'store') renderStoreView();
     else if(role === 'hq') renderHQView();
+    else if(role === 'report') renderReportView();
     else if(masterUnlocked) renderMasterView();
     else renderMasterGate();
   }
