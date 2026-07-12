@@ -105,7 +105,12 @@
   table.report-table td.num{text-align:right;font-family:var(--font-mono);}
 
   .master-list{list-style:none;margin:0;padding:0;}
-  .master-list li{display:flex;align-items:center;justify-content:space-between;padding:9px 4px;border-bottom:1px solid var(--color-border);font-size:14px;}
+  .master-list li{display:flex;align-items:center;justify-content:space-between;padding:9px 4px;border-bottom:1px solid var(--color-border);font-size:14px;gap:10px;}
+  .reorder-btns{display:inline-flex;gap:3px;align-items:center;flex-shrink:0;}
+  .reorder-btns button{width:24px;height:24px;padding:0;font-size:11px;line-height:1;border:1px solid var(--color-border);background:#fff;border-radius:5px;cursor:pointer;color:var(--color-text-muted);}
+  .reorder-btns button:hover:not(:disabled){background:var(--color-primary-soft);color:var(--color-primary-dark);}
+  .reorder-btns button:disabled{opacity:.25;cursor:not-allowed;}
+  .master-list-row-label{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;}
   .master-list li:last-child{border-bottom:none;}
   .master-list .item-unit{color:var(--color-text-muted);font-size:12px;margin-left:8px;}
   .add-row{display:flex;gap:8px;margin-top:10px;}
@@ -211,7 +216,7 @@
       try{ await window.storage.set('master-stores-version', STORE_SEED_VERSION, true); }catch(e){}
     }
 
-    const ITEM_SEED_VERSION = 'v6';
+    const ITEM_SEED_VERSION = 'v7';
     let itemSeedVersion = '';
     try{
       const ivRes = await window.storage.get('master-items-version', true);
@@ -222,89 +227,89 @@
       const mk = (name, category, unit, type) => ({name, category, unit: unit || '', type: type || ''});
       masterItems = [
         // 本社発注
-        mk('ペットシーツ','本社発注'),
+        mk('おもちゃ(100均で購入可)','本社発注'),
         mk('スコクリ(ジアラボ)','本社発注'),
+        mk('タミフル','本社発注'),
+        mk('タリビット眼軟膏','本社発注'),
+        mk('バスタオル','本社発注'),
+        mk('ヒーター(コード)','本社発注'),
+        mk('ヒーター(本体)','本社発注'),
+        mk('ベッド','本社発注'),
+        mk('ペットシーツ','本社発注'),
+        mk('ホットカーペット','本社発注'),
         mk('ヤギミルク','本社発注'),
         mk('加湿器','本社発注'),
-        mk('ホットカーペット','本社発注'),
-        mk('おもちゃ(100均で購入可)','本社発注'),
-        mk('ベッド','本社発注'),
-        mk('タリビット眼軟膏','本社発注'),
-        mk('タミフル','本社発注'),
         mk('複合整腸剤','本社発注'),
-        mk('バスタオル','本社発注'),
-        mk('ヒーター(本体)','本社発注'),
-        mk('ヒーター(コード)','本社発注'),
         // 高屋発注(月曜日)
-        mk('ダイフェン(薬)','高屋発注(月曜日)','','薬'),
-        mk('ミノマイシン(薬)','高屋発注(月曜日)','','薬'),
-        mk('エスカゾール(薬)','高屋発注(月曜日)','','薬'),
-        mk('フラジール(薬)','高屋発注(月曜日)','','薬'),
-        mk('ビブラマイシン(薬)','高屋発注(月曜日)','','薬'),
-        mk('エピスース(シャンプー)','高屋発注(月曜日)','','シャンプー'),
-        mk('ミルベマイシン(薬)','高屋発注(月曜日)','','薬'),
-        mk('トブラシン(目薬)','高屋発注(月曜日)','','目薬'),
-        mk('ノルバサン(シャンプー)','高屋発注(月曜日)','','シャンプー'),
-        mk('バイコックス(薬)','高屋発注(月曜日)','','薬'),
-        mk('オフロキサシン(目薬)','高屋発注(月曜日)','','目薬'),
-        mk('マラセブ(シャンプー)','高屋発注(月曜日)','','シャンプー'),
-        mk('イトラコナゾール(薬)','高屋発注(月曜日)','','薬'),
-        mk('ティアローズ(目薬)','高屋発注(月曜日)','','目薬'),
-        mk('シリンジ(備品)','高屋発注(月曜日)','','備品'),
-        mk('フロントラインスプレー','高屋発注(月曜日)'),
-        mk('ゲンタマイシン(目薬)','高屋発注(月曜日)','','目薬'),
-        mk('ミヤBM(薬)','高屋発注(月曜日)','','薬'),
-        mk('ロメワン(目薬)','高屋発注(月曜日)','','目薬'),
-        mk('ゲンタシン(ネブ)','高屋発注(月曜日)','','ネブ'),
-        mk('ビオイムバスター(薬)','高屋発注(月曜日)','','薬'),
-        mk('ヒビクス軟膏(塗り薬)','高屋発注(月曜日)','','塗り薬'),
-        mk('ビソルボン(ネブ)','高屋発注(月曜日)','','ネブ'),
-        mk('ディアバスター(薬)','高屋発注(月曜日)','','薬'),
-        mk('フロリード(塗り薬)','高屋発注(月曜日)','','塗り薬'),
-        mk('生理食塩水(ネブ)','高屋発注(月曜日)','','ネブ'),
-        mk('クロロマイセチン(薬)','高屋発注(月曜日)','','薬'),
-        mk('ビクタスクリーム(塗り薬)','高屋発注(月曜日)','','塗り薬'),
-        mk('ボスミン(ネブ)','高屋発注(月曜日)','','ネブ'),
-        mk('アモキクリア(薬)','高屋発注(月曜日)','','薬'),
-        mk('パルボチェックマン(検査)','高屋発注(月曜日)','','検査'),
-        mk('チューブダイエット(フード)','高屋発注(月曜日)','','フード'),
-        mk('ビクタスSS(薬)','高屋発注(月曜日)','','薬'),
-        mk('ジスチェックマン(検査)','高屋発注(月曜日)','','検査'),
         mk('ブドウ糖','高屋発注(月曜日)'),
+        mk('フロントラインスプレー','高屋発注(月曜日)'),
+        mk('エピスース(シャンプー)','高屋発注(月曜日)','','シャンプー'),
+        mk('ノルバサン(シャンプー)','高屋発注(月曜日)','','シャンプー'),
+        mk('マラセブ(シャンプー)','高屋発注(月曜日)','','シャンプー'),
+        mk('ゲンタシン(ネブ)','高屋発注(月曜日)','','ネブ'),
+        mk('ビソルボン(ネブ)','高屋発注(月曜日)','','ネブ'),
+        mk('ボスミン(ネブ)','高屋発注(月曜日)','','ネブ'),
+        mk('生理食塩水(ネブ)','高屋発注(月曜日)','','ネブ'),
+        mk('チューブダイエット(フード)','高屋発注(月曜日)','','フード'),
+        mk('ジスチェックマン(検査)','高屋発注(月曜日)','','検査'),
+        mk('パルボチェックマン(検査)','高屋発注(月曜日)','','検査'),
+        mk('ビクタスクリーム(塗り薬)','高屋発注(月曜日)','','塗り薬'),
+        mk('ヒビクス軟膏(塗り薬)','高屋発注(月曜日)','','塗り薬'),
+        mk('フロリード(塗り薬)','高屋発注(月曜日)','','塗り薬'),
+        mk('シリンジ(備品)','高屋発注(月曜日)','','備品'),
+        mk('オフロキサシン(目薬)','高屋発注(月曜日)','','目薬'),
+        mk('ゲンタマイシン(目薬)','高屋発注(月曜日)','','目薬'),
+        mk('ティアローズ(目薬)','高屋発注(月曜日)','','目薬'),
+        mk('トブラシン(目薬)','高屋発注(月曜日)','','目薬'),
+        mk('ロメワン(目薬)','高屋発注(月曜日)','','目薬'),
+        mk('アモキクリア(薬)','高屋発注(月曜日)','','薬'),
+        mk('イトラコナゾール(薬)','高屋発注(月曜日)','','薬'),
+        mk('エスカゾール(薬)','高屋発注(月曜日)','','薬'),
+        mk('クロロマイセチン(薬)','高屋発注(月曜日)','','薬'),
+        mk('ダイフェン(薬)','高屋発注(月曜日)','','薬'),
+        mk('ディアバスター(薬)','高屋発注(月曜日)','','薬'),
+        mk('バイコックス(薬)','高屋発注(月曜日)','','薬'),
+        mk('ビオイムバスター(薬)','高屋発注(月曜日)','','薬'),
+        mk('ビクタスSS(薬)','高屋発注(月曜日)','','薬'),
+        mk('ビブラマイシン(薬)','高屋発注(月曜日)','','薬'),
+        mk('フラジール(薬)','高屋発注(月曜日)','','薬'),
+        mk('ミノマイシン(薬)','高屋発注(月曜日)','','薬'),
+        mk('ミヤBM(薬)','高屋発注(月曜日)','','薬'),
+        mk('ミルベマイシン(薬)','高屋発注(月曜日)','','薬'),
         // 高屋発注(第一・第三水曜日)
-        mk('給水器','高屋発注(第一・第三水曜日)'),
-        mk('缶詰、パウチ','高屋発注(第一・第三水曜日)'),
-        mk('スリッカー、コーム','高屋発注(第一・第三水曜日)'),
         mk('イヤークリーナー','高屋発注(第一・第三水曜日)'),
-        mk('爪切り','高屋発注(第一・第三水曜日)'),
-        mk('固まる猫砂','高屋発注(第一・第三水曜日)'),
+        mk('スリッカー、コーム','高屋発注(第一・第三水曜日)'),
         mk('ナイロンリード','高屋発注(第一・第三水曜日)'),
+        mk('缶詰、パウチ','高屋発注(第一・第三水曜日)'),
+        mk('給水器','高屋発注(第一・第三水曜日)'),
+        mk('固まる猫砂','高屋発注(第一・第三水曜日)'),
+        mk('爪切り','高屋発注(第一・第三水曜日)'),
         // 高屋発注(いつでも)
-        mk('トリカル','高屋発注(いつでも)'),
+        mk('オレンジエックス','高屋発注(いつでも)'),
         mk('コピー用紙','高屋発注(いつでも)'),
-        mk('封筒','高屋発注(いつでも)'),
-        mk('仕入伝票','高屋発注(いつでも)'),
         mk('ゾイック','高屋発注(いつでも)'),
+        mk('トリカル','高屋発注(いつでも)'),
         mk('ファーメイク','高屋発注(いつでも)'),
         mk('契約書(複写部分)','高屋発注(いつでも)'),
-        mk('オレンジエックス','高屋発注(いつでも)'),
-        // 三浦発注(直LINE)（変更なし）
-        mk('猫チップ','三浦発注(直LINE)'),
+        mk('仕入伝票','高屋発注(いつでも)'),
+        mk('封筒','高屋発注(いつでも)'),
+        // 三浦発注(直LINE)
         mk('消臭ビーズ','三浦発注(直LINE)'),
-        // 缶詰(ケース発注可)（変更なし）
-        mk('ささみ&レバーミンチ','缶詰(ケース発注可)','ケース'),
-        mk('レバー水煮','缶詰(ケース発注可)','ケース'),
-        mk('鶏肉&チーズ','缶詰(ケース発注可)','ケース'),
-        mk('ささみ角切り','缶詰(ケース発注可)','ケース'),
+        mk('猫チップ','三浦発注(直LINE)'),
+        // 缶詰(ケース発注可)
         mk('カルカン まぐろ/チキン','缶詰(ケース発注可)','ケース'),
         mk('カルカン(パテ) まぐろ/チキン','缶詰(ケース発注可)','ケース'),
+        mk('ささみ&レバーミンチ','缶詰(ケース発注可)','ケース'),
+        mk('ささみ角切り','缶詰(ケース発注可)','ケース'),
+        mk('レバー水煮','缶詰(ケース発注可)','ケース'),
+        mk('鶏肉&チーズ','缶詰(ケース発注可)','ケース'),
         mk('黒缶 まぐろ','缶詰(ケース発注可)','ケース'),
-        // 缶詰(ケース発注不可)（変更なし） - 1缶単位、5缶まで
-        mk('子犬/子猫の離乳食','缶詰(ケース発注不可)','缶'),
-        mk('ささみ&チーズ','缶詰(ケース発注不可)','缶'),
+        // 缶詰(ケース発注不可) - 1缶単位、5缶まで
         mk('ささみ&さつまいも','缶詰(ケース発注不可)','缶'),
-        mk('馬肉/牛肉ミンチ','缶詰(ケース発注不可)','缶'),
+        mk('ささみ&チーズ','缶詰(ケース発注不可)','缶'),
         mk('ハイカロリー缶','缶詰(ケース発注不可)','缶'),
+        mk('子犬/子猫の離乳食','缶詰(ケース発注不可)','缶'),
+        mk('馬肉/牛肉ミンチ','缶詰(ケース発注不可)','缶'),
       ];
       await saveMasterItems();
       try{ await window.storage.set('master-items-version', ITEM_SEED_VERSION, true); }catch(e){}
@@ -397,7 +402,6 @@
       .map(s=>`<option value="${esc(s)}" ${s===storeName?'selected':''}>${esc(s)}</option>`).join('');
     const itemOptions = CATEGORY_LIST.filter(cat => masterItems.some(it => (it.category||'その他') === cat)).map(cat => {
       const opts = masterItems.filter(it => (it.category||'その他') === cat)
-        .slice().sort((a,b)=> (a.type||'').localeCompare(b.type||'','ja') || a.name.localeCompare(b.name,'ja'))
         .map(it=>`<option value="${esc(it.name)}" data-unit="${esc(it.unit||'')}" data-category="${esc(it.category||'')}">${esc(it.name)}</option>`).join('');
       return `<optgroup label="${esc(cat)}">${opts}</optgroup>`;
     }).join('');
@@ -830,7 +834,15 @@
         <ul class="master-list" id="storeMasterList">
           ${masterStores.length === 0
             ? '<li style="color:var(--color-text-muted);">まだ店舗が登録されていません</li>'
-            : masterStores.map(s=>`<li><span>${esc(s)}</span><button class="btn btn-sm btn-danger-ghost" data-remove-store="${esc(s)}">削除</button></li>`).join('')
+            : masterStores.map((s,idx)=>`
+                <li>
+                  <span class="master-list-row-label">${esc(s)}</span>
+                  <span class="reorder-btns">
+                    <button data-move-store="up" data-name="${esc(s)}" ${idx===0?'disabled':''} title="上へ">▲</button>
+                    <button data-move-store="down" data-name="${esc(s)}" ${idx===masterStores.length-1?'disabled':''} title="下へ">▼</button>
+                  </span>
+                  <button class="btn btn-sm btn-danger-ghost" data-remove-store="${esc(s)}">削除</button>
+                </li>`).join('')
           }
         </ul>
         <div class="add-row">
@@ -844,12 +856,20 @@
         <ul class="master-list" id="itemMasterList">
           ${masterItems.length === 0
             ? '<li style="color:var(--color-text-muted);">まだ品目が登録されていません</li>'
-            : CATEGORY_LIST.filter(cat => masterItems.some(it => (it.category||'その他') === cat)).map(cat => `
+            : CATEGORY_LIST.filter(cat => masterItems.some(it => (it.category||'その他') === cat)).map(cat => {
+                const catItems = masterItems.filter(it => (it.category||'その他') === cat);
+                return `
                 <li style="border-bottom:none;padding-top:16px;padding-bottom:2px;"><strong style="font-size:12px;color:var(--color-text-muted);">${esc(cat)}</strong></li>
-                ${masterItems.filter(it => (it.category||'その他') === cat)
-                  .slice().sort((a,b)=> (a.type||'').localeCompare(b.type||'','ja') || a.name.localeCompare(b.name,'ja'))
-                  .map(it=>`<li><span>${esc(it.name)}${it.unit?`<span class="item-unit">（${esc(it.unit)}）</span>`:''}</span><button class="btn btn-sm btn-danger-ghost" data-remove-item="${esc(it.name)}">削除</button></li>`).join('')}
-              `).join('')
+                ${catItems.map((it,idx)=>`
+                  <li>
+                    <span class="master-list-row-label">${esc(it.name)}${it.unit?`<span class="item-unit">（${esc(it.unit)}）</span>`:''}</span>
+                    <span class="reorder-btns">
+                      <button data-move-item="up" data-name="${esc(it.name)}" ${idx===0?'disabled':''} title="上へ">▲</button>
+                      <button data-move-item="down" data-name="${esc(it.name)}" ${idx===catItems.length-1?'disabled':''} title="下へ">▼</button>
+                    </span>
+                    <button class="btn btn-sm btn-danger-ghost" data-remove-item="${esc(it.name)}">削除</button>
+                  </li>`).join('')}
+              `;}).join('')
           }
         </ul>
         <div class="add-row">
@@ -862,6 +882,37 @@
         </div>
       </div>
     `;
+
+    document.getElementById('storeMasterList').querySelectorAll('[data-move-store]').forEach(btn=>{
+      btn.addEventListener('click', async ()=>{
+        const name = btn.getAttribute('data-name');
+        const dir = btn.getAttribute('data-move-store');
+        const idx = masterStores.indexOf(name);
+        const swapIdx = dir === 'up' ? idx - 1 : idx + 1;
+        if(swapIdx < 0 || swapIdx >= masterStores.length) return;
+        [masterStores[idx], masterStores[swapIdx]] = [masterStores[swapIdx], masterStores[idx]];
+        await saveMasterStores();
+        renderMasterView();
+      });
+    });
+
+    document.getElementById('itemMasterList').querySelectorAll('[data-move-item]').forEach(btn=>{
+      btn.addEventListener('click', async ()=>{
+        const name = btn.getAttribute('data-name');
+        const dir = btn.getAttribute('data-move-item');
+        const item = masterItems.find(it=>it.name===name);
+        if(!item) return;
+        const sameCat = masterItems.filter(it=>it.category===item.category);
+        const posInCat = sameCat.findIndex(it=>it.name===name);
+        const swapWith = dir === 'up' ? sameCat[posInCat-1] : sameCat[posInCat+1];
+        if(!swapWith) return;
+        const idxA = masterItems.findIndex(it=>it.name===name);
+        const idxB = masterItems.findIndex(it=>it.name===swapWith.name);
+        [masterItems[idxA], masterItems[idxB]] = [masterItems[idxB], masterItems[idxA]];
+        await saveMasterItems();
+        renderMasterView();
+      });
+    });
 
     document.getElementById('addStoreBtn').addEventListener('click', async ()=>{
       const input = document.getElementById('newStoreInput');
