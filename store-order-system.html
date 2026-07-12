@@ -134,6 +134,7 @@
   let hqStatusFilter = '';
   let masterUnlocked = false;
   const MASTER_PASSWORD = '1234';
+  const CATEGORY_LIST = ['本社発注(LINE)','高屋発注(FAX)','ラブリーペット(FAX)','三浦発注(直LINE)','缶詰(ケース発注可)','缶詰(ケース発注不可)','その他'];
 
   function showToast(msg){
     toastEl.textContent = msg;
@@ -175,11 +176,118 @@
       masterItems = res2 && res2.value ? JSON.parse(res2.value) : [];
     }catch(e){ masterItems = []; }
 
-    const oldDefault = JSON.stringify(['本部', '高屋店']);
-    const newDefault = ['高屋店','岡南店','飾磨店','花田店','高松店','屋島店','丸亀店','高知店','浜店','本社'];
-    if(masterStores.length === 0 || JSON.stringify(masterStores) === oldDefault){
-      masterStores = newDefault;
+    const STORE_SEED_VERSION = 'v2';
+    let seedVersion = '';
+    try{
+      const vRes = await window.storage.get('master-stores-version', true);
+      seedVersion = vRes && vRes.value ? vRes.value : '';
+    }catch(e){ seedVersion = ''; }
+
+    if(seedVersion !== STORE_SEED_VERSION){
+      masterStores = ['高屋店','岡南店','飾磨店','花田店','高松店','屋島店','丸亀店','高知店','浜店','本社'];
       await saveMasterStores();
+      try{ await window.storage.set('master-stores-version', STORE_SEED_VERSION, true); }catch(e){}
+    }
+
+    const ITEM_SEED_VERSION = 'v1';
+    let itemSeedVersion = '';
+    try{
+      const ivRes = await window.storage.get('master-items-version', true);
+      itemSeedVersion = ivRes && ivRes.value ? ivRes.value : '';
+    }catch(e){ itemSeedVersion = ''; }
+
+    if(itemSeedVersion !== ITEM_SEED_VERSION){
+      const mk = (name, category, unit) => ({name, category, unit: unit || ''});
+      masterItems = [
+        // 本社発注(LINE)
+        mk('ペットシーツ','本社発注(LINE)'),
+        mk('スコクリ(ジアラボ)','本社発注(LINE)'),
+        mk('ヤギミルク','本社発注(LINE)'),
+        mk('加湿器','本社発注(LINE)'),
+        mk('ホットカーペット','本社発注(LINE)'),
+        mk('おもちゃ(100均で購入可)','本社発注(LINE)'),
+        mk('ベッド','本社発注(LINE)'),
+        mk('タリビット','本社発注(LINE)'),
+        mk('タミフル','本社発注(LINE)'),
+        mk('複合整腸剤','本社発注(LINE)'),
+        mk('バスタオル','本社発注(LINE)'),
+        // 高屋発注(FAX) 月曜日 ブロック1
+        mk('ダイフェン','高屋発注(FAX)'),
+        mk('フラジール','高屋発注(FAX)'),
+        mk('ミルベマイシン','高屋発注(FAX)'),
+        mk('イトラコナゾール','高屋発注(FAX)'),
+        mk('フロントラインスプレー','高屋発注(FAX)'),
+        mk('ミヤBM','高屋発注(FAX)'),
+        mk('ビオイムバスター','高屋発注(FAX)'),
+        mk('ディアバスター','高屋発注(FAX)'),
+        mk('クロロマイセチン','高屋発注(FAX)'),
+        mk('アモキクリア','高屋発注(FAX)'),
+        mk('ビクタスSS','高屋発注(FAX)'),
+        mk('ミノマイシン','高屋発注(FAX)'),
+        mk('ビブラマイシン','高屋発注(FAX)'),
+        mk('トブラシン','高屋発注(FAX)'),
+        mk('オフロキサシン','高屋発注(FAX)'),
+        mk('ティアローズ','高屋発注(FAX)'),
+        mk('ゲンタマイシン','高屋発注(FAX)'),
+        mk('ビクタスクリーム','高屋発注(FAX)'),
+        mk('ヒビクス軟膏','高屋発注(FAX)'),
+        mk('フロリード','高屋発注(FAX)'),
+        mk('バイコックス','高屋発注(FAX)'),
+        // 高屋発注(FAX) 月曜日 ブロック2
+        mk('パルボチェックマン','高屋発注(FAX)'),
+        mk('ジスチェックマン','高屋発注(FAX)'),
+        mk('エピスース','高屋発注(FAX)'),
+        mk('ノルバサンシャンプー','高屋発注(FAX)'),
+        mk('マラセブ','高屋発注(FAX)'),
+        mk('シリンジ','高屋発注(FAX)'),
+        mk('注射針','高屋発注(FAX)'),
+        mk('<ネブ>ゲンタシン','高屋発注(FAX)'),
+        mk('<ネブ>ビソルボン','高屋発注(FAX)'),
+        mk('<ネブ>生理食塩水','高屋発注(FAX)'),
+        mk('<ネブ>ボスミン','高屋発注(FAX)'),
+        mk('チューブダイエット','高屋発注(FAX)'),
+        mk('ブドウ糖','高屋発注(FAX)'),
+        mk('エスカゾール','高屋発注(FAX)'),
+        mk('マガジンペーパー','高屋発注(FAX)'),
+        // 高屋発注(FAX) 事務用品等
+        mk('トリカル/サプリジェル','高屋発注(FAX)'),
+        mk('コピー用紙','高屋発注(FAX)'),
+        mk('封筒','高屋発注(FAX)'),
+        mk('仕入伝票','高屋発注(FAX)'),
+        mk('ゾイック','高屋発注(FAX)'),
+        mk('ファーメイク','高屋発注(FAX)'),
+        mk('契約書(複写部分)','高屋発注(FAX)'),
+        mk('オレンジエックス','高屋発注(FAX)'),
+        // ラブリーペット(FAX) - 第一・第三水曜日
+        mk('給水器','ラブリーペット(FAX)'),
+        mk('缶詰、パウチ','ラブリーペット(FAX)'),
+        mk('スリッカー、コーム','ラブリーペット(FAX)'),
+        mk('イヤークリーナー','ラブリーペット(FAX)'),
+        mk('爪切り','ラブリーペット(FAX)'),
+        mk('固まる猫砂','ラブリーペット(FAX)'),
+        mk('ナイロンリード','ラブリーペット(FAX)'),
+        mk('ヒーターコード部分','ラブリーペット(FAX)'),
+        mk('ヒーター本体','ラブリーペット(FAX)'),
+        // 三浦発注(直LINE)
+        mk('消臭ビーズ','三浦発注(直LINE)'),
+        mk('猫チップ','三浦発注(直LINE)'),
+        // 缶詰(ケース発注可)
+        mk('ささみ&レバーミンチ','缶詰(ケース発注可)','ケース'),
+        mk('レバー水煮','缶詰(ケース発注可)','ケース'),
+        mk('鶏肉&チーズ','缶詰(ケース発注可)','ケース'),
+        mk('ささみ角切り','缶詰(ケース発注可)','ケース'),
+        mk('カルカン まぐろ/チキン','缶詰(ケース発注可)','ケース'),
+        mk('カルカン(パテ) まぐろ/チキン','缶詰(ケース発注可)','ケース'),
+        mk('黒缶 まぐろ','缶詰(ケース発注可)','ケース'),
+        // 缶詰(ケース発注不可) - 1缶単位、5缶まで
+        mk('子犬/子猫の離乳食','缶詰(ケース発注不可)','缶'),
+        mk('ささみ&チーズ','缶詰(ケース発注不可)','缶'),
+        mk('ささみ&さつまいも','缶詰(ケース発注不可)','缶'),
+        mk('馬肉/牛肉ミンチ','缶詰(ケース発注不可)','缶'),
+        mk('ハイカロリー缶','缶詰(ケース発注不可)','缶'),
+      ];
+      await saveMasterItems();
+      try{ await window.storage.set('master-items-version', ITEM_SEED_VERSION, true); }catch(e){}
     }
   }
   async function saveMasterStores(){
@@ -256,7 +364,12 @@
       .sort((a,b)=> new Date(b.createdAtRaw) - new Date(a.createdAtRaw));
 
     const storeOptions = masterStores.map(s=>`<option value="${esc(s)}" ${s===storeName?'selected':''}>${esc(s)}</option>`).join('');
-    const itemOptions = masterItems.map(it=>`<option value="${esc(it.name)}" data-unit="${esc(it.unit||'')}">${esc(it.name)}</option>`).join('');
+    const itemCategories = [...new Set(masterItems.map(it=>it.category || 'その他'))];
+    const itemOptions = itemCategories.map(cat => {
+      const opts = masterItems.filter(it => (it.category || 'その他') === cat)
+        .map(it=>`<option value="${esc(it.name)}" data-unit="${esc(it.unit||'')}">${esc(it.name)}</option>`).join('');
+      return `<optgroup label="${esc(cat)}">${opts}</optgroup>`;
+    }).join('');
 
     root.innerHTML = `
       <div class="card">
@@ -271,6 +384,15 @@
               </select>
             </div></div>`
         }
+      </div>
+
+      <div class="card" style="background:var(--color-primary-soft);border-color:var(--color-primary-soft);">
+        <h2 style="margin-bottom:8px;">発注先ごとの注意事項</h2>
+        <ul style="margin:0;padding-left:18px;font-size:13px;color:var(--color-text);line-height:1.7;">
+          <li>高屋発注(FAX)：月曜日にFAXで発注</li>
+          <li>ラブリーペット(FAX)：第一・第三水曜日に発注</li>
+          <li>缶詰(ケース発注不可)：1缶単位でFAX、一度に渡せるのは5缶まで</li>
+        </ul>
       </div>
 
       <div class="card">
@@ -479,12 +601,19 @@
         <ul class="master-list" id="itemMasterList">
           ${masterItems.length === 0
             ? '<li style="color:var(--color-text-muted);">まだ品目が登録されていません</li>'
-            : masterItems.map((it,i)=>`<li><span>${esc(it.name)}${it.unit?`<span class="item-unit">（${esc(it.unit)}）</span>`:''}</span><button class="btn btn-sm btn-danger-ghost" data-remove-item="${i}">削除</button></li>`).join('')
+            : CATEGORY_LIST.filter(cat => masterItems.some(it => (it.category||'その他') === cat)).map(cat => `
+                <li style="border-bottom:none;padding-top:16px;padding-bottom:2px;"><strong style="font-size:12px;color:var(--color-text-muted);">${esc(cat)}</strong></li>
+                ${masterItems.map((it,i)=>({it,i})).filter(x => (x.it.category||'その他') === cat)
+                  .map(({it,i})=>`<li><span>${esc(it.name)}${it.unit?`<span class="item-unit">（${esc(it.unit)}）</span>`:''}</span><button class="btn btn-sm btn-danger-ghost" data-remove-item="${i}">削除</button></li>`).join('')}
+              `).join('')
           }
         </ul>
         <div class="add-row">
           <input type="text" id="newItemInput" placeholder="例）コピー用紙 A4">
           <input type="text" id="newItemUnitInput" class="unit-field" placeholder="単位（任意）">
+          <select id="newItemCategoryInput" style="max-width:180px;">
+            ${CATEGORY_LIST.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('')}
+          </select>
           <button class="btn btn-primary btn-sm" id="addItemBtn">追加</button>
         </div>
       </div>
@@ -509,11 +638,13 @@
     document.getElementById('addItemBtn').addEventListener('click', async ()=>{
       const nameInput = document.getElementById('newItemInput');
       const unitInput = document.getElementById('newItemUnitInput');
+      const categoryInput = document.getElementById('newItemCategoryInput');
       const name = nameInput.value.trim();
       const unit = unitInput.value.trim();
+      const category = categoryInput.value;
       if(!name) return;
       if(masterItems.some(it=>it.name===name)){ showToast('すでに登録されています'); return; }
-      masterItems.push({name, unit});
+      masterItems.push({name, unit, category});
       await saveMasterItems();
       showToast('品目を追加しました');
       renderMasterView();
